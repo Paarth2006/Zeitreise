@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#070B14">
     <title>Zeitreise</title>
+    <script>
+        // The hosted app should always load over HTTPS, since the account form sends a password.
+        // Local development servers stay on plain HTTP.
+        if (location.protocol === "http:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+            location.replace("https:" + location.href.substring(5));
+        }
+    </script>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link type="text/css" rel="stylesheet" href="styles.css">
 </head>
@@ -17,6 +24,36 @@
     <div class="loading-bar"><div class="loading-bar-fill"></div></div>
     <noscript class="loading-text">Zeitreise needs JavaScript and WebAssembly to run.</noscript>
 </div>
-<script type="application/javascript" src="webApp.js"></script>
+<!-- Shown instead in Safari and other WebKit browsers, where Compose for Web draws a blank page. -->
+<div id="unsupported" hidden>
+    <img class="loading-icon" src="favicon.svg" alt="" width="96" height="96">
+    <div class="loading-title">Zeitreise</div>
+    <p class="loading-text">
+        This browser can't run the web version yet. Please open this page in Chrome, Edge or Firefox
+        on a computer, or try the Android and iOS apps.
+    </p>
+    <button id="try-anyway" type="button">Try anyway</button>
+</div>
+<script>
+    function startApp() {
+        document.getElementById("unsupported").hidden = true;
+        document.getElementById("loading").hidden = false;
+        const app = document.createElement("script");
+        app.src = "webApp.js";
+        document.body.appendChild(app);
+    }
+
+    // Every browser on iOS uses WebKit, and so does desktop Safari. Chrome, Edge and Opera on a
+    // computer name Chrome in their user agent; Firefox doesn't say AppleWebKit at all.
+    const userAgent = navigator.userAgent;
+    const webKitOnly = /AppleWebKit/.test(userAgent) && !/Chrome|Chromium/.test(userAgent);
+    if (webKitOnly) {
+        document.getElementById("loading").hidden = true;
+        document.getElementById("unsupported").hidden = false;
+        document.getElementById("try-anyway").addEventListener("click", startApp);
+    } else {
+        startApp();
+    }
+</script>
 </body>
 </html>

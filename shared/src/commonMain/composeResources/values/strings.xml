@@ -35,6 +35,7 @@
     <string name="story_source_wikipedia">From Wikipedia (CC BY-SA)</string>
     <string name="story_read_more">Read on Wikipedia</string>
     <string name="story_rate_limited">The AI guide is taking a short break. Try again in a minute.</string>
+    <string name="story_daily_limit">The AI guide has told enough stories for today. Wikipedia takes over until tomorrow.</string>
     <string name="story_ai_unavailable">The AI guide couldn’t answer this time.</string>
     <string name="story_no_article">Wikipedia has no article about this place yet.</string>
     <string name="story_failed">Couldn’t reach Wikipedia.</string>

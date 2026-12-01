@@ -38,6 +38,9 @@ public enum class GuideNotice {
     /** The free quota is used up for now. It refills within about a minute. */
     RateLimited,
 
+    /** Today's free quota is used up. It refills tomorrow. */
+    DailyLimitReached,
+
     /** The AI couldn't be reached or its answer couldn't be read. */
     Unavailable,
 }

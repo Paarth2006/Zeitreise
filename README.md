@@ -141,7 +141,7 @@ The hardest part was trust. A language model will happily invent a place and its
 * For places to visit, the AI returns only names and Wikipedia titles, never coordinates or pictures. Each title is checked against Wikipedia, which supplies the location and photo, and anything that doesn't resolve is dropped.
 * Every story is written from the Wikipedia article, which is passed into the prompt.
 * Countries and states are matched to their articles through their Wikidata IDs, not by the AI's guess.
-* Every answer is cached and each tap makes at most one request, which keeps within the free quota. When the quota runs out, the app falls back to the Wikipedia story with a friendly message.
+* Every answer is cached and each tap makes at most one request. On top of that, the app keeps its own budget for the free tier: at most 4 requests a minute and 20 a day, counted on the device and kept across restarts, with the day reset at midnight Pacific time like Google's. If Gemini still answers with a quota error, the app pauses for a minute, or until tomorrow for the daily quota. Whenever the guide can't answer, the app falls back to the Wikipedia story with a friendly message.
 
 Without a key, a demo guide serves bundled stories and places for ten countries, so anyone can run the app straight from the repository.
 

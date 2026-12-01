@@ -8,9 +8,12 @@ import ai.koog.prompt.executor.clients.LLMClient
 import ai.koog.prompt.executor.clients.LLMClientException
 import ai.koog.prompt.executor.clients.google.GoogleLLMClient
 import ai.koog.prompt.executor.clients.google.GoogleModels
+import ai.koog.prompt.executor.clients.google.GoogleParams
+import ai.koog.prompt.executor.clients.google.models.GoogleThinkingConfig
+import ai.koog.prompt.executor.clients.google.models.GoogleThinkingLevel
 import ai.koog.prompt.llm.LLModel
-import ai.koog.prompt.params.LLMParams
 import com.paarth.zeitreise.data.ResponseCache
+import com.paarth.zeitreise.domain.GuideNotice
 import com.paarth.zeitreise.domain.GuideStory
 import com.paarth.zeitreise.domain.WikiArticle
 import io.ktor.client.HttpClient
@@ -19,14 +22,23 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
-/** The Gemini model used. Flash models are fast and in the free tier. */
-internal val GUIDE_MODEL: LLModel = GoogleModels.Gemini3_7Flash
+/**
+ * The Gemini model used. Flash models are fast and in the free tier, and new API keys may only use
+ * the latest one. Koog doesn't list it yet, so it borrows the previous Flash model's settings.
+ */
+internal val GUIDE_MODEL: LLModel = GoogleModels.Gemini3_7Flash.copy(id = "gemini-3.8-flash")
+
+/** Short facts need little reasoning, and less thinking makes the answer arrive much sooner. */
+private val GUIDE_THINKING = GoogleThinkingConfig(thinkingLevel = GoogleThinkingLevel.LOW)
 
 /** Low enough to stick to the article, high enough not to sound robotic. */
 private const val GUIDE_TEMPERATURE = 0.4
 
 /** HTTP status Gemini returns when the free quota is used up. */
 private const val TOO_MANY_REQUESTS = 429
+
+/** Gemini names the quota it ran out of; daily quotas say so, such as `GenerateRequestsPerDay…`. */
+private const val DAILY_QUOTA_MARKER = "PerDay"
 
 private val GUIDE_INSTRUCTIONS = """
     You are Zeitreise's travel guide: warm, curious and precise. You are given a place, the opening
@@ -71,7 +83,8 @@ private val PLACES_INSTRUCTIONS = """
 
 /**
  * The AI guide. It asks Gemini (through Koog) for several facts based on the Wikipedia article in
- * one request, and caches the answer, so each place costs at most one request.
+ * one request, and caches the answer, so each place costs at most one request. Every request is
+ * first counted against [budget], which keeps the app inside the free tier's limits.
  *
  * [tell] and [suggestPlaces] throw [GuideUnavailableException] if Gemini can't answer, so the caller
  * can fall back to the bundled content.
@@ -81,6 +94,7 @@ private val PLACES_INSTRUCTIONS = """
 internal class GeminiGuide(
     private val client: LLMClient,
     private val cache: ResponseCache,
+    private val budget: GeminiCallBudget,
     private val dispatcher: CoroutineDispatcher,
     private val json: Json = Json,
 ) : Guide {
@@ -92,7 +106,7 @@ internal class GeminiGuide(
             cache.get(key)?.let { return@withContext json.decodeFromString(GuideStory.serializer(), it) }
 
             val story = parseGuideStory(ask(storyPrompt(place, article, notableFacts)))
-                ?: throw GuideUnavailableException(rateLimited = false)
+                ?: throw GuideUnavailableException(GuideNotice.Unavailable)
             cache.put(key, json.encodeToString(GuideStory.serializer(), story))
             story
         }
@@ -103,25 +117,54 @@ internal class GeminiGuide(
             cache.get(key)?.let { return@withContext json.decodeFromString(PlaceSuggestions.serializer(), it).places }
 
             val places = parsePlaceSuggestions(ask(placesPrompt(area, article)))
-                ?: throw GuideUnavailableException(rateLimited = false)
+                ?: throw GuideUnavailableException(GuideNotice.Unavailable)
             cache.put(key, json.encodeToString(PlaceSuggestions.serializer(), PlaceSuggestions(places)))
             places
         }
 
-    /** Sends [prompt] to Gemini and returns the text. Any failure becomes [GuideUnavailableException]. */
-    private suspend fun ask(prompt: Prompt): String = try {
+    /**
+     * Sends [prompt] to Gemini and returns the text, if the budget allows a request. Any failure
+     * becomes [GuideUnavailableException].
+     */
+    private suspend fun ask(prompt: Prompt): String {
+        spendBudget()
+        return send(prompt)
+    }
+
+    private suspend fun send(prompt: Prompt): String = try {
         client.execute(prompt, GUIDE_MODEL, emptyList()).textContent()
     } catch (cause: KoogHttpClientException) {
-        throw GuideUnavailableException(rateLimited = cause.isRateLimit(), cause = cause)
+        throw rejection(cause)
     } catch (cause: LLMClientException) {
-        throw GuideUnavailableException(rateLimited = cause.isRateLimit(), cause = cause)
+        throw rejection(cause)
     } catch (cause: IOException) {
-        throw GuideUnavailableException(rateLimited = false, cause = cause)
+        throw GuideUnavailableException(GuideNotice.Unavailable, cause)
+    }
+
+    /** Counts one request, or throws if the free tier's limits would be reached. */
+    private suspend fun spendBudget() {
+        val notice = when (budget.take()) {
+            BudgetCheck.Allowed -> return
+            BudgetCheck.MinuteUsed -> GuideNotice.RateLimited
+            BudgetCheck.DayUsed -> GuideNotice.DailyLimitReached
+        }
+        throw GuideUnavailableException(notice)
+    }
+
+    /** Why Gemini failed. A quota error also pauses the budget, so the app stops asking for a while. */
+    private suspend fun rejection(cause: Throwable): GuideUnavailableException {
+        if (!cause.isRateLimit()) return GuideUnavailableException(GuideNotice.Unavailable, cause)
+        val daily = cause.isDailyQuota()
+        budget.rejected(daily)
+        return GuideUnavailableException(
+            notice = if (daily) GuideNotice.DailyLimitReached else GuideNotice.RateLimited,
+            cause = cause,
+        )
     }
 
     private fun placesPrompt(area: GuidePlace, article: WikiArticle) = prompt(
         id = "zeitreise-places-to-visit",
-        params = LLMParams(temperature = GUIDE_TEMPERATURE),
+        params = GoogleParams(temperature = GUIDE_TEMPERATURE, thinkingConfig = GUIDE_THINKING),
     ) {
         system(PLACES_INSTRUCTIONS)
         user(
@@ -136,7 +179,7 @@ internal class GeminiGuide(
     /** Builds the prompt for [place], for today or for the year being visited. */
     private fun storyPrompt(place: GuidePlace, article: WikiArticle, notableFacts: List<String>) = prompt(
         id = "zeitreise-place-story",
-        params = LLMParams(temperature = GUIDE_TEMPERATURE),
+        params = GoogleParams(temperature = GUIDE_TEMPERATURE, thinkingConfig = GUIDE_THINKING),
     ) {
         system(place.year?.let { timeTravelInstructions(yearInWords(it)) } ?: GUIDE_INSTRUCTIONS)
         val visited = place.year?.let { " (visited in ${yearInWords(it)})" }.orEmpty()
@@ -158,6 +201,7 @@ internal class GeminiGuide(
             apiKey: String,
             httpClient: HttpClient,
             cache: ResponseCache,
+            budget: GeminiCallBudget,
             dispatcher: CoroutineDispatcher,
         ): GeminiGuide = GeminiGuide(
             client = GoogleLLMClient(
@@ -165,6 +209,7 @@ internal class GeminiGuide(
                 httpClientFactory = KtorKoogHttpClient.Factory(baseClient = httpClient, withSse = false),
             ),
             cache = cache,
+            budget = budget,
             dispatcher = dispatcher,
         )
     }
@@ -174,10 +219,14 @@ internal class GeminiGuide(
 private fun Throwable.isRateLimit(): Boolean =
     generateSequence(this) { it.cause }.any { (it as? KoogHttpClientException)?.statusCode == TOO_MANY_REQUESTS }
 
+/** Whether the quota that ran out is a daily one, judging by Gemini's error text. */
+private fun Throwable.isDailyQuota(): Boolean =
+    generateSequence(this) { it.cause }.any { it.message.orEmpty().contains(DAILY_QUOTA_MARKER) }
+
 /**
  * Thrown when the AI guide can't answer.
  *
- * @property rateLimited whether the free quota was used up. It usually resets within a minute.
+ * @property notice why, to tell the user.
  */
-internal class GuideUnavailableException(val rateLimited: Boolean, cause: Throwable? = null) :
+internal class GuideUnavailableException(val notice: GuideNotice, cause: Throwable? = null) :
     Exception("The AI guide could not answer", cause)

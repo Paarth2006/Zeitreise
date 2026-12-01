@@ -2,6 +2,7 @@ package com.paarth.zeitreise.di
 
 import com.paarth.zeitreise.ai.DemoGuide
 import com.paarth.zeitreise.ai.GEMINI_API_KEY
+import com.paarth.zeitreise.ai.GeminiCallBudget
 import com.paarth.zeitreise.ai.GeminiGuide
 import com.paarth.zeitreise.data.BundledCountryRepository
 import com.paarth.zeitreise.data.BundledLandmarkHistory
@@ -115,7 +116,10 @@ public val sharedModule: Module = module {
     }
     // Only registered when there is an API key.
     GEMINI_API_KEY.takeIf { it.isNotBlank() }?.let { key ->
-        single { GeminiGuide.create(apiKey = key, httpClient = get(), cache = get(), dispatcher = get()) }
+        single { GeminiCallBudget(settings = get()) }
+        single {
+            GeminiGuide.create(apiKey = key, httpClient = get(), cache = get(), budget = get(), dispatcher = get())
+        }
     }
     single<GuideRepository> {
         FallbackGuideRepository(wikipedia = get(), aiGuide = getOrNull<GeminiGuide>(), demoGuide = get<DemoGuide>())

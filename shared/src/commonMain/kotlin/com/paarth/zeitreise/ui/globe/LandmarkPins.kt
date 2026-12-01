@@ -1,12 +1,20 @@
 package com.paarth.zeitreise.ui.globe
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.paarth.zeitreise.domain.Pinned
 import com.paarth.zeitreise.globe.GlobeProjection
 
@@ -56,6 +64,15 @@ private const val MAX_TOTAL_STAGGER = 0.6f
 /** Minimum gap between two pin heads, in head radii. Closer pins are hidden until zoomed in. */
 private const val PIN_SPACING = 2.4f
 
+/** Text size of the count of hidden pins. */
+private val BADGE_TEXT_SIZE = 11.sp
+
+/** Space either side of the badge's text, as a share of its height. */
+private const val BADGE_PADDING = 0.6f
+
+/** How far right of the head's centre the badge starts, in head radii. */
+private const val BADGE_OFFSET = 0.4f
+
 /** Overshoot when a pin lands, for a small bounce. */
 private const val DROP_OVERSHOOT = 1.7f
 
@@ -65,13 +82,22 @@ private const val DROP_OVERSHOOT = 1.7f
  * @property pin the place it marks.
  * @property index its position in the list of pins, used for the drop animation.
  * @property tip where its point touches the globe, in pixels.
+ * @property hidden how many nearby pins are hidden behind it until the user zooms in.
  */
-internal class PlacedPin(val pin: Pinned, val index: Int, val tip: Offset)
+internal class PlacedPin(val pin: Pinned, val index: Int, val tip: Offset, val hidden: Int = 0)
+
+/**
+ * How far the pins have dropped, and what writes the count on a pin that hides others.
+ *
+ * @property drop goes from 0 to 1 as the pins fall into place.
+ */
+internal class PinDrop(val drop: Animatable<Float, AnimationVector1D>, val badges: TextMeasurer)
 
 /**
  * Works out which pins to show and where. Pins on the far side are skipped, and so is any pin that
- * would overlap one placed before it, so every visible pin is exactly one place. Hidden pins show up
- * once the user zooms in. [selected] is placed first so it is never hidden.
+ * would overlap one placed before it, so every visible pin is exactly one place. Each visible pin
+ * counts the pins it hides, which show up once the user zooms in. [selected] is placed first so it
+ * is never hidden.
  *
  * @param minGap the smallest allowed distance between two pins, in pixels.
  */
@@ -82,17 +108,19 @@ internal fun placePins(
     minGap: Float,
 ): List<PlacedPin> {
     val placed = mutableListOf<PlacedPin>()
+    val hidden = mutableMapOf<PlacedPin, Int>()
     val order = pins.indices.sortedBy { if (pins[it] == selected) -1 else it }
     for (index in order) {
         val point = projection.project(pins[index].location) ?: continue
         val tip = Offset(point.x.toFloat(), point.y.toFloat())
-        if (placed.none { (it.tip - tip).getDistance() < minGap }) placed += PlacedPin(pins[index], index, tip)
+        val cover = placed.firstOrNull { (it.tip - tip).getDistance() < minGap }
+        if (cover == null) placed += PlacedPin(pins[index], index, tip) else hidden[cover] = (hidden[cover] ?: 0) + 1
     }
-    return placed
+    return placed.map { PlacedPin(it.pin, it.index, it.tip, hidden = hidden[it] ?: 0) }
 }
 
 /**
- * Draws the pins that [placePins] lets through. Pins drop in one by one as [drop] goes from 0 to 1.
+ * Draws the pins that [placePins] lets through. Pins drop in one by one as [pinDrop] goes from 0 to 1.
  *
  * @param selected the landmark whose card is open. Its pin is drawn bigger and on top.
  */
@@ -100,13 +128,42 @@ internal fun DrawScope.drawLandmarkPins(
     landmarks: List<Pinned>,
     projection: GlobeProjection,
     selected: Pinned?,
-    drop: Float,
+    pinDrop: PinDrop,
 ) {
+    val drop = pinDrop.drop.value
+    val badges = pinDrop.badges
     val placed = placePins(landmarks, projection, selected, minGap = PIN_HEAD_RADIUS.toPx() * PIN_SPACING)
     placed.forEach { pin ->
-        if (pin.pin != selected) drawLandmarkPin(pin.tip, pinProgress(drop, pin.index, landmarks.size))
+        if (pin.pin != selected) {
+            val progress = pinProgress(drop, pin.index, landmarks.size)
+            drawLandmarkPin(pin.tip, progress)
+            if (pin.hidden > 0 && progress >= 1f) drawHiddenBadge(pin, badges, scale = 1f)
+        }
     }
-    placed.firstOrNull { it.pin == selected }?.let { drawLandmarkPin(it.tip, progress = 1f, SELECTED_PIN_SCALE) }
+    placed.firstOrNull { it.pin == selected }?.let {
+        drawLandmarkPin(it.tip, progress = 1f, SELECTED_PIN_SCALE)
+        if (it.hidden > 0) drawHiddenBadge(it, badges, SELECTED_PIN_SCALE)
+    }
+}
+
+/** A small "+3" on the pin's head, so the user knows more places are hidden behind it. */
+private fun DrawScope.drawHiddenBadge(pin: PlacedPin, badges: TextMeasurer, scale: Float) {
+    val radius = PIN_HEAD_RADIUS.toPx() * scale
+    val head = Offset(pin.tip.x, pin.tip.y - radius * PIN_HEAD_LIFT)
+    val text = badges.measure(
+        text = "+${pin.hidden}",
+        style = TextStyle(color = PIN_COLOR, fontSize = BADGE_TEXT_SIZE, fontWeight = FontWeight.Bold),
+    )
+    val height = text.size.height.toFloat()
+    val width = maxOf(text.size.width + height * BADGE_PADDING, height)
+    val topLeft = Offset(head.x + radius * BADGE_OFFSET, head.y - radius - height / 2)
+    drawRoundRect(
+        color = Color.White,
+        topLeft = topLeft,
+        size = Size(width, height),
+        cornerRadius = CornerRadius(height / 2),
+    )
+    drawText(text, topLeft = Offset(topLeft.x + (width - text.size.width) / 2, topLeft.y))
 }
 
 /**

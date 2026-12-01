@@ -83,7 +83,7 @@ class FallbackGuideRepositoryTest {
 
     @Test
     fun fallsBackAndSaysSoWhenTheAiIsRateLimited() = runTest {
-        val limited = FakeGuide(story = null, failure = GuideUnavailableException(rateLimited = true))
+        val limited = FakeGuide(story = null, failure = GuideUnavailableException(GuideNotice.RateLimited))
 
         val answer = FallbackGuideRepository(FakeWikipedia, limited, FakeGuide(CURATED_STORY)).storyFor(PLACE)
 
@@ -93,7 +93,7 @@ class FallbackGuideRepositoryTest {
 
     @Test
     fun fallsBackToTheArticleWhenNoGuideHasAStory() = runTest {
-        val broken = FakeGuide(story = null, failure = GuideUnavailableException(rateLimited = false))
+        val broken = FakeGuide(story = null, failure = GuideUnavailableException(GuideNotice.Unavailable))
 
         val answer = FallbackGuideRepository(FakeWikipedia, broken, FakeGuide(story = null)).storyFor(PLACE)
 

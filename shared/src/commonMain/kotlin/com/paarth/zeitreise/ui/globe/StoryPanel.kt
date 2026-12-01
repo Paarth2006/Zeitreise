@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import zeitreise.shared.generated.resources.Res
 import zeitreise.shared.generated.resources.story_ai_unavailable
+import zeitreise.shared.generated.resources.story_daily_limit
 import zeitreise.shared.generated.resources.story_did_you_know
 import zeitreise.shared.generated.resources.story_failed
 import zeitreise.shared.generated.resources.story_known_for
@@ -251,6 +252,7 @@ private fun StorySource.credit() = when (this) {
 
 private fun GuideNotice.message() = when (this) {
     GuideNotice.RateLimited -> Res.string.story_rate_limited
+    GuideNotice.DailyLimitReached -> Res.string.story_daily_limit
     GuideNotice.Unavailable -> Res.string.story_ai_unavailable
 }
 

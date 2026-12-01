@@ -51,6 +51,7 @@ import zeitreise.shared.generated.resources.explore_source_ai
 import zeitreise.shared.generated.resources.explore_source_curated
 import zeitreise.shared.generated.resources.explore_source_wikipedia
 import zeitreise.shared.generated.resources.story_ai_unavailable
+import zeitreise.shared.generated.resources.story_daily_limit
 import zeitreise.shared.generated.resources.story_rate_limited
 import zeitreise.shared.generated.resources.story_retry
 
@@ -131,6 +132,7 @@ private fun FoundPlaces(places: PlacesToVisit, modifier: Modifier = Modifier) {
                 stringResource(
                     when (notice) {
                         GuideNotice.RateLimited -> Res.string.story_rate_limited
+                        GuideNotice.DailyLimitReached -> Res.string.story_daily_limit
                         GuideNotice.Unavailable -> Res.string.story_ai_unavailable
                     },
                 ),

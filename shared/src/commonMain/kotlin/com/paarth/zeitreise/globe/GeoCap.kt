@@ -71,6 +71,23 @@ internal fun boundingCap(sphere: DoubleArray): GeoCap {
     return GeoCap(center = center.toGeoPoint(), radiusDegrees = widest.toDegrees())
 }
 
+/**
+ * The cap that holds all [points], but at least [minRadiusDegrees] wide, or `null` if there are none.
+ * The minimum keeps a few points in one city from zooming the camera in too far.
+ */
+internal fun capAround(points: List<GeoPoint>, minRadiusDegrees: Double): GeoCap? {
+    if (points.isEmpty()) return null
+    val sphere = DoubleArray(points.size * SPHERE_STRIDE)
+    points.forEachIndexed { index, point ->
+        val vector = point.toSpherePoint()
+        sphere[index * SPHERE_STRIDE] = vector.x
+        sphere[index * SPHERE_STRIDE + 1] = vector.y
+        sphere[index * SPHERE_STRIDE + 2] = vector.z
+    }
+    val cap = boundingCap(sphere)
+    return cap.copy(radiusDegrees = maxOf(cap.radiusDegrees, minRadiusDegrees))
+}
+
 /** The smallest cap that holds both this cap and [other], used to frame two regions at once. */
 internal infix fun GeoCap.union(other: GeoCap): GeoCap {
     val apart = center.angleTo(other.center)

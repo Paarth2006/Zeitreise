@@ -4,6 +4,9 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private const val TOLERANCE = 1e-6
 
@@ -93,5 +96,28 @@ class GeoCapTest {
 
         assertEquals(large, large union inside)
         assertEquals(large, inside union large)
+    }
+
+    @Test
+    fun framesPointsWithACapThatHoldsThemAll() {
+        val lisbon = GeoPoint(latitude = 38.72, longitude = -9.14)
+        val porto = GeoPoint(latitude = 41.15, longitude = -8.61)
+
+        val cap = assertNotNull(capAround(listOf(lisbon, porto), minRadiusDegrees = 0.1))
+
+        assertTrue(cap.center.angleTo(lisbon) <= cap.radiusDegrees + 1e-9)
+        assertTrue(cap.center.angleTo(porto) <= cap.radiusDegrees + 1e-9)
+    }
+
+    @Test
+    fun keepsACapAroundCloseTogetherPointsAtLeastTheMinimumWide() {
+        val cap = assertNotNull(capAround(listOf(GeoPoint(latitude = 38.7, longitude = -9.1)), minRadiusDegrees = 0.6))
+
+        assertEquals(0.6, cap.radiusDegrees)
+    }
+
+    @Test
+    fun hasNoCapForNoPoints() {
+        assertNull(capAround(emptyList(), minRadiusDegrees = 0.6))
     }
 }

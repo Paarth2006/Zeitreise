@@ -1,7 +1,6 @@
 package com.paarth.zeitreise.ui.globe
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -43,6 +42,7 @@ import com.paarth.zeitreise.domain.mainlandFocus
 import com.paarth.zeitreise.domain.territoryAt
 import com.paarth.zeitreise.globe.GeoCap
 import com.paarth.zeitreise.globe.GlobeProjection
+import com.paarth.zeitreise.globe.capAround
 import com.paarth.zeitreise.globe.union
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
@@ -81,6 +81,9 @@ private const val LABEL_HALO_BLUR = 4f
 
 /** Fade-in time for states, in milliseconds. */
 private const val SUBDIVISION_FADE_MILLIS = 600
+
+/** Narrowest region the camera frames around pinned places, about 130 km across. */
+private const val MIN_PINS_FRAME_DEGREES = 0.6
 
 /** Total time for all pins to drop, in milliseconds. */
 private const val PIN_DROP_MILLIS = 1_100
@@ -134,8 +137,7 @@ internal fun GlobeView(
     val subdivisionAlpha by animateSubdivisionAlpha(content.subdivisions)
 
     val (highlighted, quizShown) = showcase.addedTo(content.selected, quiz)
-    // A selected state is framed on its own, so its pins spread out instead of bunching up.
-    val focus = cameraFocus(content.selectedSubdivision ?: highlighted, past, quizShown)
+    val focus = cameraFocus(content.selectedSubdivision ?: highlighted, past, quizShown, pins)
     // No idle drift during a quiz, so the globe stays where the user left it.
     CameraDriver(state, focus, drifting = focus == null && quiz == null, showcase = showcase)
     val pinDrop = rememberPinDrop(pins)
@@ -185,7 +187,7 @@ internal fun GlobeView(
             labels.draw(this, projection, subdivisionAlpha, selected)
         }
         drawAtmosphere(projection, palette)
-        drawLandmarkPins(pins, projection, openPin, pinDrop.value)
+        drawLandmarkPins(pins, projection, openPin, pinDrop)
     }
 }
 
@@ -199,12 +201,14 @@ internal data class PastGlobe(val map: HistoricalMap?, val selected: Realm?)
 
 /**
  * What the camera should frame: the selected realm, the quiz answer (together with a wrong guess),
- * or the selected country or state.
+ * the places pinned for the selection, or the selected country or state. Pins are framed together,
+ * so they spread out instead of bunching up in one spot.
  */
-private fun cameraFocus(selected: Territory?, past: PastGlobe?, quiz: QuizGlobe?): GeoCap? = when {
+private fun cameraFocus(selected: Territory?, past: PastGlobe?, quiz: QuizGlobe?, pins: List<Pinned>): GeoCap? = when {
     // The quiz comes first, since a question about the past shows an old map too.
     quiz != null -> quiz.answer?.frame?.let { answer -> quiz.wrongGuess?.let { answer union it.frame } ?: answer }
     past != null -> past.selected?.focus
+    selected != null && pins.isNotEmpty() -> pins.frame()
     else -> selected?.frame
 }
 
@@ -219,6 +223,9 @@ private fun GlobeShowcase?.addedTo(selected: Country?, quiz: QuizGlobe?): Pair<C
         quiz ?: shown?.takeIf { it.asQuizAnswer }?.let { QuizGlobe(answer = it.country) },
     )
 }
+
+/** The region that holds all these pins, or `null` if there are none. */
+private fun List<Pinned>.frame(): GeoCap? = capAround(map(Pinned::location), MIN_PINS_FRAME_DEGREES)
 
 /** The region the camera frames for this country, state or realm. */
 private val Territory.frame: GeoCap
@@ -303,13 +310,14 @@ private fun animateSubdivisionAlpha(subdivisions: List<Subdivision>): State<Floa
 
 /** Animates from 0 to 1 each time [pins] changes, to drop the pins in. */
 @Composable
-private fun rememberPinDrop(pins: List<Pinned>): Animatable<Float, AnimationVector1D> {
+private fun rememberPinDrop(pins: List<Pinned>): PinDrop {
     val drop = remember { Animatable(0f) }
+    val badges = rememberTextMeasurer()
     LaunchedEffect(pins) {
         drop.snapTo(0f)
         drop.animateTo(1f, tween(PIN_DROP_MILLIS, easing = LinearEasing))
     }
-    return drop
+    return remember(drop, badges) { PinDrop(drop, badges) }
 }
 
 /** Measures the state labels once per country. */

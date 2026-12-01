@@ -68,7 +68,7 @@ internal class FallbackGuideRepository(
         try {
             aiGuide.tell(place, article, notable) to null
         } catch (unavailable: GuideUnavailableException) {
-            null to if (unavailable.rateLimited) GuideNotice.RateLimited else GuideNotice.Unavailable
+            null to unavailable.notice
         }
     }
 }

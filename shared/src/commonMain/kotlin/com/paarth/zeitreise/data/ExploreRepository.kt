@@ -171,7 +171,7 @@ internal class GuidedExploreRepository(
             try {
                 aiGuide.suggestPlaces(place, article) to null
             } catch (unavailable: GuideUnavailableException) {
-                null to if (unavailable.rateLimited) GuideNotice.RateLimited else GuideNotice.Unavailable
+                null to unavailable.notice
             }
         }
 }

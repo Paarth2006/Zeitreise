@@ -169,7 +169,7 @@ class ExploreRepositoryTest {
     fun fallsBackAndSaysSoWhenTheAiIsRateLimited() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(),
-            aiGuide = PlacesGuide(places = null, failure = GuideUnavailableException(rateLimited = true)),
+            aiGuide = PlacesGuide(places = null, failure = GuideUnavailableException(GuideNotice.RateLimited)),
             demoGuide = PlacesGuide(suggest("Corner Falls")),
         ).placesToVisit(SQUARELAND)
 
