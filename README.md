@@ -190,6 +190,18 @@ GEMINI_API_KEY=your-key-here
 ```
 `local.properties` is never committed, and the key is written into a generated file at build time, so no source file ever holds it. On the web the key is compiled into the downloaded app, so use a key restricted to the Gemini API and leave it out of any public deployment.
 
+**What is bundled, and how to check the AI guide.** Ten countries ship with hand-written stories and places to visit, so they work fully without a key: **India, Germany, Japan, Brazil, Egypt, Italy, Peru, Australia, Canada and Iceland.** Every other country and every state gets its story from its Wikipedia article instead. Each story says where it came from, in small print under the facts:
+
+| Line under the facts | Where the story came from |
+| --- | --- |
+| *Written by the AI guide from Wikipedia (CC BY-SA)* | Gemini, from the Wikipedia article |
+| *From the Zeitreise guidebook* | the bundled stories for the ten countries above |
+| *From Wikipedia (CC BY-SA)* | sentences taken straight from the Wikipedia article |
+
+To check that your key works, rebuild the app, open a country that is **not** in the list above (Portugal or Kenya, for example) and look for *Written by the AI guide*. Then tap Explore places: the line under the pinned places says *Chosen by the AI guide, checked against Wikipedia*. With a key, the ten bundled countries use the AI guide too.
+
+To stay within the free tier, the app sends at most 4 Gemini requests a minute and 20 a day, and caches every answer, so opening a country again costs nothing. Gemini can take 30 seconds or more to answer when it is busy. If it is overloaded or the limit is reached, the story falls back to Wikipedia with a short note saying why.
+
 Optional: to let users sync their progress across devices, set up a free [Supabase](https://supabase.com) project:
 * In the SQL editor, run [`supabase/setup.sql`](supabase/setup.sql). It creates the progress table and its row-level security.
 * Under Authentication, in Sign In / Providers, open Email and turn off Confirm email, so new accounts work right away without an email.
