@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -185,70 +187,83 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
         showcase = demo.showcase,
         modifier = Modifier.hazeSource(backdrop),
     )
-    var showAbout by rememberSaveable { mutableStateOf(false) }
+    val cards = rememberOpenCards()
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-        // The controls are a second Haze layer, so cards opened on top blur the controls too.
-        Box(modifier = Modifier.fillMaxSize().hazeSource(backdrop, zIndex = CONTROLS_LAYER)) {
-            Controls(
-                state = current,
-                places = places,
-                story = models.globe.story.collectAsStateWithLifecycle().value,
-                step = step,
-                searchDemo = demo.searchText,
-                searchResults = models.globe.searchResults.collectAsStateWithLifecycle().value,
-                newStamp = models.globe.newStamp.collectAsStateWithLifecycle().value,
-                actions = actions,
-                mode = globeMode(travel, quizState),
-                modeActions = models.modeActions(quizActions) { showAbout = true },
-            )
-            TimeTravelControls(
-                state = travel,
-                story = models.timeTravel.story.collectAsStateWithLifecycle().value,
-                actions = travelActions,
-                cardOpen = places.openCard != null,
-            )
-            QuizControls(state = quizState, actions = quizActions)
+        // The controls are a second Haze layer, so cards opened on top blur the controls too. They
+        // step aside while a new home is picked, so the picker's search bar isn't drawn over them.
+        AnimatedVisibility(visible = !cards.choosingHome, enter = fadeIn(), exit = fadeOut()) {
+            Box(modifier = Modifier.fillMaxSize().hazeSource(backdrop, zIndex = CONTROLS_LAYER)) {
+                Controls(
+                    state = current,
+                    places = places,
+                    story = models.globe.story.collectAsStateWithLifecycle().value,
+                    step = step,
+                    searchDemo = demo.searchText,
+                    searchResults = models.globe.searchResults.collectAsStateWithLifecycle().value,
+                    newStamp = models.globe.newStamp.collectAsStateWithLifecycle().value,
+                    actions = actions,
+                    mode = globeMode(travel, quizState),
+                    modeActions = models.modeActions(quizActions) { cards.showAbout = true },
+                )
+                TimeTravelControls(
+                    state = travel,
+                    story = models.timeTravel.story.collectAsStateWithLifecycle().value,
+                    actions = travelActions,
+                    cardOpen = places.openCard != null,
+                )
+                QuizControls(state = quizState, actions = quizActions)
+            }
         }
         // Shown above the controls, so their glass also blurs the country sheet.
         PlaceSheet(card = places.openCard, onClose = { actions.showPin(null) })
-        CardSheets(models, current.countries, showAbout = showAbout, onDismissAbout = { showAbout = false })
+        CardSheets(models, current.countries, cards)
     }
 }
 
+/**
+ * Which cards are open over the globe. Both survive configuration changes.
+ *
+ * @property showAbout whether the About card is open.
+ * @property choosingHome whether the user is picking a new home country from the passport.
+ */
+@Stable
+private class OpenCards(showAbout: MutableState<Boolean>, choosingHome: MutableState<Boolean>) {
+    var showAbout by showAbout
+    var choosingHome by choosingHome
+}
+
+@Composable
+private fun rememberOpenCards() =
+    OpenCards(rememberSaveable { mutableStateOf(false) }, rememberSaveable { mutableStateOf(false) })
+
 /** The About and Passport cards, over everything else. */
 @Composable
-private fun CardSheets(
-    models: ScreenModels,
-    countries: List<Country>,
-    showAbout: Boolean,
-    onDismissAbout: () -> Unit,
-) {
-    var choosingHome by rememberSaveable { mutableStateOf(false) }
+private fun CardSheets(models: ScreenModels, countries: List<Country>, cards: OpenCards) {
     AboutSheet(
-        visible = showAbout,
-        onDismiss = onDismissAbout,
+        visible = cards.showAbout,
+        onDismiss = { cards.showAbout = false },
         onTakeTour = { models.onboarding.onEvent(OnboardingEvent.TourRequested) },
         account = models.account.state.collectAsStateWithLifecycle().value,
         accountActions = remember(models.account) { models.account.actions() },
     )
     PassportSheet(
         // Steps aside while the picker is open, and comes back showing the new home.
-        book = models.passport.book.collectAsStateWithLifecycle().value?.takeUnless { choosingHome },
+        book = models.passport.book.collectAsStateWithLifecycle().value?.takeUnless { cards.choosingHome },
         onDismiss = models.passport::close,
         onRename = models.passport::rename,
-        onChangeHome = { choosingHome = true },
+        onChangeHome = { cards.choosingHome = true },
     )
     // Over the passport, which shows the new home country as soon as it's picked.
-    AnimatedVisibility(visible = choosingHome, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(visible = cards.choosingHome, enter = fadeIn(), exit = fadeOut()) {
         HomePicker(
             countries = countries,
             onChoose = { country ->
                 // Saving twice is harmless: the passport reloads itself, the globe remembers the new home.
                 models.passport.changeHome(country)
                 models.globe.chooseHome(country)
-                choosingHome = false
+                cards.choosingHome = false
             },
-            onSkip = { choosingHome = false },
+            onSkip = { cards.choosingHome = false },
             skipLabel = Res.string.home_cancel,
             body = Res.string.home_change_body,
         )

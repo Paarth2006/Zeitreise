@@ -61,6 +61,13 @@ class LandmarkPinsTest {
     }
 
     @Test
+    fun groupsAVisiblePinWithThePinsItHides() {
+        val placed = placePins(listOf(GREAT_WALL, FORBIDDEN_CITY, TERRACOTTA_ARMY), WORLD_VIEW, null, minGap = 20f)
+
+        assertEquals(listOf(GREAT_WALL, FORBIDDEN_CITY), placed.first().group)
+    }
+
+    @Test
     fun hidesAPinThatWouldCoverAnother() {
         val placed = placePins(listOf(GREAT_WALL, FORBIDDEN_CITY, TERRACOTTA_ARMY), WORLD_VIEW, null, minGap = 20f)
 

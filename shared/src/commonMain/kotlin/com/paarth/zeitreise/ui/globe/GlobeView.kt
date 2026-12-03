@@ -42,6 +42,7 @@ import com.paarth.zeitreise.domain.mainlandFocus
 import com.paarth.zeitreise.domain.territoryAt
 import com.paarth.zeitreise.globe.GeoCap
 import com.paarth.zeitreise.globe.GlobeProjection
+import com.paarth.zeitreise.globe.MAX_ZOOM
 import com.paarth.zeitreise.globe.capAround
 import com.paarth.zeitreise.globe.union
 import kotlinx.coroutines.flow.first
@@ -84,6 +85,24 @@ private const val SUBDIVISION_FADE_MILLIS = 600
 
 /** Narrowest region the camera frames around pinned places, about 130 km across. */
 private const val MIN_PINS_FRAME_DEGREES = 0.6
+
+/**
+ * Pinned places are framed in the upper part of the view, so the southernmost pins stay above a
+ * tall sheet: the camera aims this share of the pins' radius south of them...
+ */
+private const val PINS_FRAME_SHIFT = 0.45
+
+/** ...and frames a region this much wider, so the northernmost pins still fit. */
+private const val PINS_FRAME_MARGIN = 1.6
+
+/** Latitude the shifted aim stops at, so it never passes a pole. */
+private const val MAX_AIM_LATITUDE = 85.0
+
+/** Narrowest region a tap on a group of pins zooms in on, about 2 km across. */
+private const val MIN_GROUP_FRAME_DEGREES = 0.01
+
+/** Past this zoom a group of pins sits on almost the same spot, so a tap opens the place instead. */
+private const val CLOSEST_ZOOM = MAX_ZOOM * 0.9
 
 /** Total time for all pins to drop, in milliseconds. */
 private const val PIN_DROP_MILLIS = 1_100
@@ -141,15 +160,8 @@ internal fun GlobeView(
     // No idle drift during a quiz, so the globe stays where the user left it.
     CameraDriver(state, focus, drifting = focus == null && quiz == null, showcase = showcase)
     val pinDrop = rememberPinDrop(pins)
-    val routeTap = rememberTapRouter(
-        TapTargets(
-            content = content,
-            past = past,
-            pins = pins,
-            openPin = openPin,
-            callbacks = TapCallbacks(onSelectCountry, onSelectSubdivision, onSelectRealm, onSelectPin),
-        ),
-    )
+    val callbacks = TapCallbacks(onSelectCountry, onSelectSubdivision, onSelectRealm, onSelectPin, state::flyToFrame)
+    val routeTap = rememberTapRouter(TapTargets(content, past, pins, openPin, callbacks))
     // The gesture handler is set up once, so it needs the latest callback through this.
     val currentOnTurned by rememberUpdatedState(onTurned)
 
@@ -224,8 +236,15 @@ private fun GlobeShowcase?.addedTo(selected: Country?, quiz: QuizGlobe?): Pair<C
     )
 }
 
-/** The region that holds all these pins, or `null` if there are none. */
-private fun List<Pinned>.frame(): GeoCap? = capAround(map(Pinned::location), MIN_PINS_FRAME_DEGREES)
+/** The region to frame for these pins, so they all show above the sheet, or `null` if there are none. */
+private fun List<Pinned>.frame(minRadiusDegrees: Double = MIN_PINS_FRAME_DEGREES): GeoCap? =
+    capAround(map(Pinned::location), minRadiusDegrees)?.let { pins ->
+        val aim = pins.center.latitude - pins.radiusDegrees * PINS_FRAME_SHIFT
+        GeoCap(
+            center = pins.center.copy(latitude = aim.coerceIn(-MAX_AIM_LATITUDE, MAX_AIM_LATITUDE)),
+            radiusDegrees = pins.radiusDegrees * PINS_FRAME_MARGIN,
+        )
+    }
 
 /** The region the camera frames for this country, state or realm. */
 private val Territory.frame: GeoCap
@@ -338,6 +357,7 @@ private class TapCallbacks(
     val onSelectSubdivision: (Subdivision?) -> Unit,
     val onSelectRealm: (Realm?) -> Unit,
     val onSelectPin: (Pinned) -> Unit,
+    val onZoomToPins: (GeoCap) -> Unit,
 )
 
 /** Everything a tap can select. */
@@ -349,16 +369,22 @@ private class TapTargets(
     val callbacks: TapCallbacks,
 ) {
     /**
-     * Decides what a tap at [position] selects. Pins come first. In Time Travel it's a realm,
-     * otherwise a state, then the selected country, then any other country. The ocean clears it.
+     * Decides what a tap at [position] selects. Pins come first: a pin that hides others zooms in on
+     * them, until the camera can't zoom any closer. In Time Travel it's a realm, otherwise a state,
+     * then the selected country, then any other country. The ocean clears it.
      */
     fun route(position: Offset, projection: GlobeProjection, density: Density) {
         val point = projection.unproject(position.x.toDouble(), position.y.toDouble())
-        val pinned = landmarkAt(position, pins, projection, openPin, density)
+        val tapped = pinAt(position, pins, projection, openPin, density)
+        val group = tapped?.takeIf {
+            it.hidden > 0 && projection.scaledRadius / projection.baseRadius < CLOSEST_ZOOM
+        }?.group
+        val pinned = tapped?.pin
         val realm = past?.map?.realms?.let { realms -> point?.let { realms.territoryAt(it) } }
         val subdivision = point?.let { content.subdivisions.territoryAt(it) }
         val country = point?.let { content.countries.territoryAt(it) }
         when {
+            group != null -> group.frame(MIN_GROUP_FRAME_DEGREES)?.let(callbacks.onZoomToPins)
             pinned != null -> callbacks.onSelectPin(pinned)
             past != null -> callbacks.onSelectRealm(realm)
             subdivision != null -> callbacks.onSelectSubdivision(subdivision)

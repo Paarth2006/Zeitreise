@@ -82,9 +82,15 @@ private const val DROP_OVERSHOOT = 1.7f
  * @property pin the place it marks.
  * @property index its position in the list of pins, used for the drop animation.
  * @property tip where its point touches the globe, in pixels.
- * @property hidden how many nearby pins are hidden behind it until the user zooms in.
+ * @property hiddenPins the nearby pins hidden behind it until the user zooms in.
  */
-internal class PlacedPin(val pin: Pinned, val index: Int, val tip: Offset, val hidden: Int = 0)
+internal class PlacedPin(val pin: Pinned, val index: Int, val tip: Offset, val hiddenPins: List<Pinned> = emptyList()) {
+    /** How many pins are hidden behind this one. */
+    val hidden: Int get() = hiddenPins.size
+
+    /** This pin and the ones it hides, which a tap zooms in on. */
+    val group: List<Pinned> get() = listOf(pin) + hiddenPins
+}
 
 /**
  * How far the pins have dropped, and what writes the count on a pin that hides others.
@@ -108,15 +114,22 @@ internal fun placePins(
     minGap: Float,
 ): List<PlacedPin> {
     val placed = mutableListOf<PlacedPin>()
-    val hidden = mutableMapOf<PlacedPin, Int>()
+    val hidden = mutableMapOf<PlacedPin, MutableList<Pinned>>()
     val order = pins.indices.sortedBy { if (pins[it] == selected) -1 else it }
     for (index in order) {
         val point = projection.project(pins[index].location) ?: continue
         val tip = Offset(point.x.toFloat(), point.y.toFloat())
         val cover = placed.firstOrNull { (it.tip - tip).getDistance() < minGap }
-        if (cover == null) placed += PlacedPin(pins[index], index, tip) else hidden[cover] = (hidden[cover] ?: 0) + 1
+        if (cover ==
+            null
+        ) {
+            placed += PlacedPin(pins[index], index, tip)
+        } else {
+            hidden.getOrPut(cover) { mutableListOf() } +=
+                pins[index]
+        }
     }
-    return placed.map { PlacedPin(it.pin, it.index, it.tip, hidden = hidden[it] ?: 0) }
+    return placed.map { PlacedPin(it.pin, it.index, it.tip, hiddenPins = hidden[it].orEmpty()) }
 }
 
 /**
@@ -167,19 +180,19 @@ private fun DrawScope.drawHiddenBadge(pin: PlacedPin, badges: TextMeasurer, scal
 }
 
 /**
- * The pin closest to [position], or `null` if none is close enough. Only pins that are actually
- * drawn can be tapped.
+ * The drawn pin closest to [position], or `null` if none is close enough. Only pins that are
+ * actually drawn can be tapped.
  */
-internal fun landmarkAt(
+internal fun pinAt(
     position: Offset,
     landmarks: List<Pinned>,
     projection: GlobeProjection,
     selected: Pinned?,
     density: Density,
-): Pinned? = with(density) {
+): PlacedPin? = with(density) {
     val lift = PIN_HEAD_RADIUS.toPx() * PIN_HEAD_LIFT
     placePins(landmarks, projection, selected, minGap = PIN_HEAD_RADIUS.toPx() * PIN_SPACING)
-        .map { it.pin to (Offset(it.tip.x, it.tip.y - lift) - position).getDistance() }
+        .map { it to (Offset(it.tip.x, it.tip.y - lift) - position).getDistance() }
         .filter { (_, distance) -> distance <= PIN_TOUCH_RADIUS.toPx() }
         .minByOrNull { (_, distance) -> distance }
         ?.first
