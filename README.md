@@ -104,7 +104,7 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 
 <p align="center">
   <img src="App_ScreenShots/Passport_Screen.png" alt="The passport" width="25%"/>
-  <img src="App_ScreenShots/About_Screen.png" alt="About and account" width="25%"/>
+  <img src="App_ScreenShots/About_Screen_v2.png" alt="About and account" width="25%"/>
 </p>
 
 ## Technical Implementation
