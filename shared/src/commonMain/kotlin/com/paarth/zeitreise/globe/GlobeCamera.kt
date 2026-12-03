@@ -75,7 +75,8 @@ public data class GlobeCamera(val yaw: Double = 0.0, val pitch: Double = 0.0, va
         return straight.copy(zoom = (straight.zoom * (1.0 - pullBack)).coerceIn(MIN_ZOOM, MAX_ZOOM))
     }
 
-    public companion object {
+    /** Angle helpers shared by the camera's moves. */
+    internal companion object {
         /** Signed degrees to turn from [fromYaw] to [toYaw] the shorter way, in `-180..180`. */
         internal fun shortestTurn(fromYaw: Double, toYaw: Double): Double {
             val direct = normalizeLongitude(toYaw - fromYaw)

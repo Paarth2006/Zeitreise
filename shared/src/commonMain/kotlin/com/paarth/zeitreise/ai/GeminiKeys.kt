@@ -39,7 +39,7 @@ internal class GeminiKeyStore(private val settings: Settings, private val builtI
     /** The key the guide should use now: the typed one first, then the built-in one. */
     val key: String get() = typed.value.ifBlank { builtInKey }
 
-    /** Which key is in use, for the About card. */
+    /** The key the user typed, or an empty string, as it changes. [sourceOf] tells which key it means. */
     val source: StateFlow<String> = typed.asStateFlow()
 
     /** Uses [key] from now on. Spaces around it, as pasted keys often have, are dropped. */

@@ -131,7 +131,7 @@ internal fun AccountSection(state: AccountUiState, actions: AccountActions, modi
     if (state == AccountUiState.Hidden) return
     Column(
         verticalArrangement = Arrangement.spacedBy(SECTION_SPACING),
-        modifier = modifier.insetBox(),
+        modifier = modifier.insetBox(MaterialTheme.colorScheme.onSurface),
     ) {
         when (state) {
             AccountUiState.Hidden -> Unit
@@ -141,11 +141,14 @@ internal fun AccountSection(state: AccountUiState, actions: AccountActions, modi
     }
 }
 
-/** The tinted box a section of the About card sits in, which sets it apart from the rest. */
-@Composable
-internal fun Modifier.insetBox(): Modifier = fillMaxWidth()
+/**
+ * The tinted box a section of the About card sits in, which sets it apart from the rest.
+ *
+ * @param tint the colour the box is a faint shade of, usually the theme's `onSurface`.
+ */
+internal fun Modifier.insetBox(tint: Color): Modifier = fillMaxWidth()
     .clip(RoundedCornerShape(INSET_CORNER))
-    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = INSET_ALPHA))
+    .background(tint.copy(alpha = INSET_ALPHA))
     .padding(INSET_PADDING)
 
 @Composable
@@ -161,7 +164,7 @@ private fun SignInForm(state: AccountUiState.SignedOut, actions: AccountActions)
         modifier = Modifier.semantics { heading() },
     )
     SecondaryText(stringResource(Res.string.account_body))
-    AccountField(
+    CapsuleField(
         value = email,
         onValueChange = { email = it },
         hint = Res.string.account_email_hint,
@@ -170,7 +173,7 @@ private fun SignInForm(state: AccountUiState.SignedOut, actions: AccountActions)
     )
     // Shown once the user tried to go on, and updated as they fix it.
     if (state.showProblems && !isValidEmail(email)) ProblemText(Res.string.account_email_problem)
-    AccountField(
+    CapsuleField(
         value = password,
         onValueChange = { password = it },
         hint = Res.string.account_password_hint,
@@ -282,16 +285,17 @@ internal fun WideButton(label: StringResource, busy: Boolean, onClick: () -> Uni
  * hides what's typed.
  */
 @Composable
-internal fun AccountField(
+internal fun CapsuleField(
     value: String,
     onValueChange: (String) -> Unit,
     hint: StringResource,
     keyboardType: KeyboardType,
+    modifier: Modifier = Modifier,
     imeAction: ImeAction = ImeAction.Done,
     onDone: () -> Unit = {},
 ) {
     val hintText = stringResource(hint)
-    GlassPanel(shape = CapsuleShape, modifier = Modifier.fillMaxWidth().heightIn(min = FIELD_HEIGHT)) {
+    GlassPanel(shape = CapsuleShape, modifier = modifier.fillMaxWidth().heightIn(min = FIELD_HEIGHT)) {
         Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = FIELD_PADDING)) {
             if (value.isEmpty()) {
                 Text(
@@ -308,7 +312,7 @@ internal fun AccountField(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                // Emails and passwords are typed exactly, so autocorrect would only get in the way.
+                // Emails, passwords and keys are typed exactly, so autocorrect would only get in the way.
                 keyboardOptions = KeyboardOptions(
                     keyboardType = keyboardType,
                     autoCorrectEnabled = false,
@@ -342,17 +346,23 @@ private fun FailureText(failure: AccountFailure) {
 
 /** A short message in red about what went wrong. */
 @Composable
-internal fun ProblemText(message: StringResource) {
-    Text(text = stringResource(message), style = MaterialTheme.typography.bodySmall, color = FAILURE_COLOR)
+internal fun ProblemText(message: StringResource, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(message),
+        style = MaterialTheme.typography.bodySmall,
+        color = FAILURE_COLOR,
+        modifier = modifier,
+    )
 }
 
 /** A line of quieter text, for explanations. */
 @Composable
-internal fun SecondaryText(text: String) {
+internal fun SecondaryText(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA),
+        modifier = modifier,
     )
 }
 

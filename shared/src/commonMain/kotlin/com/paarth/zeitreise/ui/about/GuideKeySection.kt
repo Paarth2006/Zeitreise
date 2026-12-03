@@ -63,7 +63,10 @@ internal fun GuideKeySection(source: GeminiKeySource, actions: GuideKeyActions, 
         actions.save(typed)
         typed = ""
     }
-    Column(verticalArrangement = Arrangement.spacedBy(SECTION_SPACING), modifier = modifier.insetBox()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(SECTION_SPACING),
+        modifier = modifier.insetBox(MaterialTheme.colorScheme.onSurface),
+    ) {
         Text(
             text = stringResource(Res.string.guide_key_heading),
             style = MaterialTheme.typography.titleMedium,
@@ -76,7 +79,7 @@ internal fun GuideKeySection(source: GeminiKeySource, actions: GuideKeyActions, 
                 is GeminiKeySource.Typed -> stringResource(Res.string.guide_key_typed, source.ending)
             },
         )
-        AccountField(
+        CapsuleField(
             value = typed,
             onValueChange = { typed = it },
             hint = Res.string.guide_key_hint,
