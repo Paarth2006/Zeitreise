@@ -30,11 +30,12 @@ public interface GuideRepository {
  * If the AI fails (for example because of the rate limit), it falls back to the next source and
  * the answer says why.
  *
- * @param aiGuide the AI guide, or `null` if no API key is set.
+ * @param aiGuide the AI guide for the key in use, or `null` if there is no key. It's asked on each
+ *   request, so a key typed into the app takes effect at once.
  */
 internal class FallbackGuideRepository(
     private val wikipedia: WikipediaRepository,
-    private val aiGuide: Guide?,
+    private val aiGuide: () -> Guide?,
     private val demoGuide: Guide,
 ) : GuideRepository {
 
@@ -62,11 +63,10 @@ internal class FallbackGuideRepository(
         place: GuidePlace,
         article: WikiArticle,
         notable: List<String>,
-    ): Pair<GuideStory?, GuideNotice?> = if (aiGuide == null) {
-        null to null
-    } else {
-        try {
-            aiGuide.tell(place, article, notable) to null
+    ): Pair<GuideStory?, GuideNotice?> {
+        val guide = aiGuide() ?: return null to null
+        return try {
+            guide.tell(place, article, notable) to null
         } catch (unavailable: GuideUnavailableException) {
             null to unavailable.notice
         }

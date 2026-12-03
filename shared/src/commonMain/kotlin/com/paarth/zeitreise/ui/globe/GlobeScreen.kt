@@ -50,6 +50,7 @@ import com.paarth.zeitreise.domain.Subdivision
 import com.paarth.zeitreise.domain.Territory
 import com.paarth.zeitreise.ui.about.AboutSheet
 import com.paarth.zeitreise.ui.about.AccountViewModel
+import com.paarth.zeitreise.ui.about.GuideKeyViewModel
 import com.paarth.zeitreise.ui.about.actions
 import com.paarth.zeitreise.ui.explore.ExplorePanel
 import com.paarth.zeitreise.ui.explore.ExploreState
@@ -137,6 +138,7 @@ internal fun GlobeScreen(modifier: Modifier = Modifier) {
         quiz = koinViewModel(),
         passport = koinViewModel(),
         account = koinViewModel(),
+        guideKey = koinViewModel(),
     )
     val state by models.globe.uiState.collectAsStateWithLifecycle()
 
@@ -158,6 +160,7 @@ private data class ScreenModels(
     val quiz: QuizViewModel,
     val passport: PassportViewModel,
     val account: AccountViewModel,
+    val guideKey: GuideKeyViewModel,
 )
 
 /** The loaded globe with all its controls. */
@@ -245,6 +248,8 @@ private fun CardSheets(models: ScreenModels, countries: List<Country>, cards: Op
         onTakeTour = { models.onboarding.onEvent(OnboardingEvent.TourRequested) },
         account = models.account.state.collectAsStateWithLifecycle().value,
         accountActions = remember(models.account) { models.account.actions() },
+        guideKey = models.guideKey.source.collectAsStateWithLifecycle().value,
+        guideKeyActions = remember(models.guideKey) { models.guideKey.actions() },
     )
     PassportSheet(
         // Steps aside while the picker is open, and comes back showing the new home.

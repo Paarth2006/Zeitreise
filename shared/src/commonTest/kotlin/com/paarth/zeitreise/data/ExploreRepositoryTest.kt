@@ -109,7 +109,7 @@ class ExploreRepositoryTest {
     fun pinsTheAiGuidesPlacesWhereWikipediaPutsThem() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(),
-            aiGuide = PlacesGuide(suggest("Square Tower", "Corner Falls")),
+            aiGuide = { PlacesGuide(suggest("Square Tower", "Corner Falls")) },
             demoGuide = PlacesGuide(suggest("Corner Falls")),
         ).placesToVisit(SQUARELAND)
 
@@ -123,7 +123,7 @@ class ExploreRepositoryTest {
     fun dropsPlacesWithoutAnArticleCoordinatesOrAPlaceInTheCountry() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(),
-            aiGuide = PlacesGuide(suggest("Made Up Place", "Placeless Idea", "Faraway Castle", "Square Tower")),
+            aiGuide = { PlacesGuide(suggest("Made Up Place", "Placeless Idea", "Faraway Castle", "Square Tower")) },
             demoGuide = PlacesGuide(null),
         ).placesToVisit(SQUARELAND)
 
@@ -134,7 +134,7 @@ class ExploreRepositoryTest {
     fun dropsAPlaceWhoseArticleCannotBeReadButKeepsTheRest() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(down = setOf("Corner Falls")),
-            aiGuide = PlacesGuide(suggest("Square Tower", "Corner Falls")),
+            aiGuide = { PlacesGuide(suggest("Square Tower", "Corner Falls")) },
             demoGuide = PlacesGuide(null),
         ).placesToVisit(SQUARELAND)
 
@@ -145,7 +145,7 @@ class ExploreRepositoryTest {
     fun pinsEachArticleOnce() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(),
-            aiGuide = PlacesGuide(suggest("Square Tower") + PlaceSuggestion("Tower", "Square Tower")),
+            aiGuide = { PlacesGuide(suggest("Square Tower") + PlaceSuggestion("Tower", "Square Tower")) },
             demoGuide = PlacesGuide(null),
         ).placesToVisit(SQUARELAND)
 
@@ -156,7 +156,7 @@ class ExploreRepositoryTest {
     fun usesTheBundledPlacesWhenThereIsNoAiGuide() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(),
-            aiGuide = null,
+            aiGuide = { null },
             demoGuide = PlacesGuide(suggest("Corner Falls")),
         ).placesToVisit(SQUARELAND)
 
@@ -169,7 +169,7 @@ class ExploreRepositoryTest {
     fun fallsBackAndSaysSoWhenTheAiIsRateLimited() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(),
-            aiGuide = PlacesGuide(places = null, failure = GuideUnavailableException(GuideNotice.RateLimited)),
+            aiGuide = { PlacesGuide(places = null, failure = GuideUnavailableException(GuideNotice.RateLimited)) },
             demoGuide = PlacesGuide(suggest("Corner Falls")),
         ).placesToVisit(SQUARELAND)
 
@@ -182,7 +182,7 @@ class ExploreRepositoryTest {
     fun searchesWikipediaWhenNoGuideKnowsTheCountry() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(sights = listOf("Corner Falls", "Faraway Castle", "Square Tower")),
-            aiGuide = null,
+            aiGuide = { null },
             demoGuide = PlacesGuide(null),
         ).placesToVisit(SQUARELAND)
 
@@ -194,7 +194,7 @@ class ExploreRepositoryTest {
     fun asksTheGuideAboutTheStateAndKeepsOnlyItsPlaces() = runTest {
         val guide = PlacesGuide(suggest("Square Tower", "Corner Falls"))
 
-        val places = GuidedExploreRepository(SquarelandWikipedia(), aiGuide = guide, demoGuide = PlacesGuide(null))
+        val places = GuidedExploreRepository(SquarelandWikipedia(), aiGuide = { guide }, demoGuide = PlacesGuide(null))
             .placesToVisit(SQUARELAND, SOUTH_SQUARE)
 
         assertEquals("South Square", guide.askedAbout?.name)
@@ -206,7 +206,7 @@ class ExploreRepositoryTest {
     fun searchesWikipediaForAStateWithoutAGuideAndKeepsWhatIsInside() = runTest {
         val places = GuidedExploreRepository(
             wikipedia = SquarelandWikipedia(sights = listOf("Square Tower", "Corner Falls")),
-            aiGuide = null,
+            aiGuide = { null },
             demoGuide = PlacesGuide(null),
         ).placesToVisit(SQUARELAND, SOUTH_SQUARE)
 
@@ -215,7 +215,7 @@ class ExploreRepositoryTest {
 
     @Test
     fun findsNoPlacesWhenNoGuideKnowsTheCountry() = runTest {
-        val places = GuidedExploreRepository(SquarelandWikipedia(), aiGuide = null, demoGuide = PlacesGuide(null))
+        val places = GuidedExploreRepository(SquarelandWikipedia(), aiGuide = { null }, demoGuide = PlacesGuide(null))
             .placesToVisit(SQUARELAND)
 
         assertTrue(places.landmarks.isEmpty())
@@ -231,8 +231,9 @@ class ExploreRepositoryTest {
 
     @Test
     fun takesThreeFactsForAPlaceCard() = runTest {
-        val repository = GuidedExploreRepository(SquarelandWikipedia(), aiGuide = null, demoGuide = PlacesGuide(null))
-        val landmark = GuidedExploreRepository(SquarelandWikipedia(), null, PlacesGuide(suggest("Square Tower")))
+        val repository =
+            GuidedExploreRepository(SquarelandWikipedia(), aiGuide = { null }, demoGuide = PlacesGuide(null))
+        val landmark = GuidedExploreRepository(SquarelandWikipedia(), { null }, PlacesGuide(suggest("Square Tower")))
             .placesToVisit(SQUARELAND)
             .landmarks
             .single()

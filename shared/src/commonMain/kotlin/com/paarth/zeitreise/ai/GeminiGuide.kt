@@ -28,6 +28,12 @@ import kotlinx.serialization.json.Json
  */
 internal val GUIDE_MODEL: LLModel = GoogleModels.Gemini3_7Flash.copy(id = "gemini-3.8-flash")
 
+/**
+ * Tried once when [GUIDE_MODEL] is overloaded. A lighter model is often free when the main one is
+ * busy, and new API keys may use it too.
+ */
+internal val BACKUP_MODEL: LLModel = GoogleModels.Gemini3_1FlashLite
+
 /** Short facts need little reasoning, and less thinking makes the answer arrive much sooner. */
 private val GUIDE_THINKING = GoogleThinkingConfig(thinkingLevel = GoogleThinkingLevel.LOW)
 
@@ -36,6 +42,9 @@ private const val GUIDE_TEMPERATURE = 0.4
 
 /** HTTP status Gemini returns when the free quota is used up. */
 private const val TOO_MANY_REQUESTS = 429
+
+/** HTTP status Gemini returns when a model has too much demand right now. */
+private const val OVERLOADED = 503
 
 /** Gemini names the quota it ran out of; daily quotas say so, such as `GenerateRequestsPerDay…`. */
 private const val DAILY_QUOTA_MARKER = "PerDay"
@@ -128,11 +137,18 @@ internal class GeminiGuide(
      */
     private suspend fun ask(prompt: Prompt): String {
         spendBudget()
-        return send(prompt)
+        return try {
+            send(prompt, GUIDE_MODEL)
+        } catch (busy: GuideUnavailableException) {
+            if (busy.cause?.isOverloaded() != true) throw busy
+            // One more request on the backup model, counted like any other. Never a loop.
+            spendBudget()
+            send(prompt, BACKUP_MODEL)
+        }
     }
 
-    private suspend fun send(prompt: Prompt): String = try {
-        client.execute(prompt, GUIDE_MODEL, emptyList()).textContent()
+    private suspend fun send(prompt: Prompt, model: LLModel): String = try {
+        client.execute(prompt, model, emptyList()).textContent()
     } catch (cause: KoogHttpClientException) {
         throw rejection(cause)
     } catch (cause: LLMClientException) {
@@ -218,6 +234,10 @@ internal class GeminiGuide(
 /** Whether this exception (or its cause) means the free quota is used up. */
 private fun Throwable.isRateLimit(): Boolean =
     generateSequence(this) { it.cause }.any { (it as? KoogHttpClientException)?.statusCode == TOO_MANY_REQUESTS }
+
+/** Whether this exception (or its cause) means the model is too busy to answer right now. */
+private fun Throwable.isOverloaded(): Boolean =
+    generateSequence(this) { it.cause }.any { (it as? KoogHttpClientException)?.statusCode == OVERLOADED }
 
 /** Whether the quota that ran out is a daily one, judging by Gemini's error text. */
 private fun Throwable.isDailyQuota(): Boolean =

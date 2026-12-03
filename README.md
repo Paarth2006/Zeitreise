@@ -15,6 +15,7 @@
   - [Architecture](#architecture)
   - [Code Quality](#code-quality)
 - [How to run](#how-to-run)
+  - [Trying the AI guide](#trying-the-ai-guide)
   - [Android](#android)
   - [iOS](#ios)
   - [Web](#web)
@@ -25,7 +26,7 @@
 
 **Zeitreise** (German for "time travel") is a cross-platform app for Android, iOS and the web that turns geography into something you can touch. You spin a 3D globe, tap any country to meet it, and an AI guide grounded in Wikipedia tells you something surprising about it and drops pins on the places worth a visit. Press Time Travel and the borders melt back through 54 historical maps, from 123,000 BC to 2010, while famous landmarks rise and fall with the years. A globe quiz, a passport of stamps and a country of the day turn exploring into a habit. One Kotlin codebase runs all three platforms, with 99% of the code shared.
 
-**[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser). The hosted version runs on the bundled guide, without a Gemini key.
+**[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser). The hosted version has no Gemini key built in: to try the AI guide there, paste your own free key into the About card (see [Trying the AI guide](#trying-the-ai-guide)).
 
 ## Motivation and Background
 
@@ -141,7 +142,8 @@ The hardest part was trust. A language model will happily invent a place and its
 * For places to visit, the AI returns only names and Wikipedia titles, never coordinates or pictures. Each title is checked against Wikipedia, which supplies the location and photo, and anything that doesn't resolve is dropped.
 * Every story is written from the Wikipedia article, which is passed into the prompt.
 * Countries and states are matched to their articles through their Wikidata IDs, not by the AI's guess.
-* Every answer is cached and each tap makes at most one request. On top of that, the app keeps its own budget for the free tier: at most 4 requests a minute and 20 a day, counted on the device and kept across restarts, with the day reset at midnight Pacific time like Google's. If Gemini still answers with a quota error, the app pauses for a minute, or until tomorrow for the daily quota. Whenever the guide can't answer, the app falls back to the Wikipedia story with a friendly message.
+* Every answer is cached and each tap makes at most one request. On top of that, the app keeps its own budget for the free tier: at most 4 requests a minute and 20 a day, counted on the device and kept across restarts, with the day reset at midnight Pacific time like Google's. If Gemini still answers with a quota error, the app pauses for a minute, or until tomorrow for the daily quota. When Gemini's main model is overloaded, the app tries a lighter one (Gemini 3.1 Flash-Lite) once, counted against the same budget. Whenever the guide still can't answer, the app falls back to the Wikipedia story with a friendly message.
+* A key can be pasted into the About card at runtime, so the AI guide also works on the hosted website. It is kept only on that device, never synced, and sent only to Google.
 
 Without a key, a demo guide serves bundled stories and places for ten countries, so anyone can run the app straight from the repository.
 
@@ -184,7 +186,7 @@ Each mode of the globe has its own `ViewModel` exposing `StateFlow`s: the globe 
 
 1) Clone the repository: `git clone https://github.com/Paarth2006/Zeitreise.git`
 2) Open the project in IntelliJ IDEA with the Kotlin Multiplatform plugin (Android Studio works too), with JDK 21, and let Gradle sync. No API key is needed.
-3) Optional: to let the AI guide write a story for every place, add a free [Gemini API key](https://aistudio.google.com/apikey) to `local.properties` in the project root, then rebuild:
+3) Optional: to let the AI guide write a story for every place, you need a free [Gemini API key](https://aistudio.google.com/apikey). The quickest way is to open About in the running app and paste it into the **AI guide** field: it works at once, on every platform and on the hosted website, with no rebuild. The key stays on that device and is only sent to Google. Or build it into the app by adding it to `local.properties` in the project root, then rebuilding:
 ```properties
 GEMINI_API_KEY=your-key-here
 ```
@@ -198,9 +200,10 @@ GEMINI_API_KEY=your-key-here
 | *From the Zeitreise guidebook* | the bundled stories for the ten countries above |
 | *From Wikipedia (CC BY-SA)* | sentences taken straight from the Wikipedia article |
 
-To check that your key works, rebuild the app, open a country that is **not** in the list above (Portugal or Kenya, for example) and look for *Written by the AI guide*. Then tap Explore places: the line under the pinned places says *Chosen by the AI guide, checked against Wikipedia*. With a key, the ten bundled countries use the AI guide too.
+#### Trying the AI guide
+To check that your key works, paste it into About (or rebuild with it in `local.properties`), open a country that is **not** in the list above (Portugal or Kenya, for example) and look for *Written by the AI guide*. Then tap Explore places: the line under the pinned places says *Chosen by the AI guide, checked against Wikipedia*. With a key, the ten bundled countries use the AI guide too.
 
-To stay within the free tier, the app sends at most 4 Gemini requests a minute and 20 a day, and caches every answer, so opening a country again costs nothing. Gemini can take 30 seconds or more to answer when it is busy. If it is overloaded or the limit is reached, the story falls back to Wikipedia with a short note saying why.
+To stay within the free tier, the app sends at most 4 Gemini requests a minute and 20 a day, and caches every answer, so opening a country again costs nothing. Gemini can take 30 seconds or more to answer when it is busy. When the main model is overloaded, the app asks a lighter one once instead. If that fails too or the limit is reached, the story falls back to Wikipedia with a short note saying why.
 
 Optional: to let users sync their progress across devices, set up a free [Supabase](https://supabase.com) project:
 * In the SQL editor, run [`supabase/setup.sql`](supabase/setup.sql). It creates the progress table and its row-level security.

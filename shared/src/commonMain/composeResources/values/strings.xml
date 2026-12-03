@@ -170,4 +170,13 @@
     <string name="tour_passport_body">Every country you open gets a stamp here, so you can see how much of each continent you have explored.</string>
     <string name="tour_about_title">About</string>
     <string name="tour_about_body">What Zeitreise is and where its data comes from. You can start this tour again from here at any time.</string>
+    <string name="guide_key_heading">AI guide</string>
+    <string name="guide_key_none">There is no Gemini key yet, so stories come from Wikipedia and the Zeitreise guidebook. Paste a free Gemini API key to let the AI guide write them.</string>
+    <string name="guide_key_built_in">The AI guide uses the key built into this copy of the app. Paste your own key to use it instead.</string>
+    <string name="guide_key_typed">The AI guide uses your key ending in …%1$s.</string>
+    <string name="guide_key_hint">Gemini API key</string>
+    <string name="guide_key_save">Use this key</string>
+    <string name="guide_key_remove">Remove my key</string>
+    <string name="guide_key_get">Get a free key from Google AI Studio</string>
+    <string name="guide_key_privacy">Your key stays on this device and is only sent to Google. The app makes at most 4 requests a minute and 20 a day with it.</string>
 </resources>

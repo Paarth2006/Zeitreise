@@ -62,7 +62,7 @@ class FallbackGuideRepositoryTest {
     fun prefersTheAiGuidesFactsWhenItAnswers() = runTest {
         val ai = FakeGuide(AI_STORY)
 
-        val answer = FallbackGuideRepository(FakeWikipedia, ai, FakeGuide(CURATED_STORY)).storyFor(PLACE)
+        val answer = FallbackGuideRepository(FakeWikipedia, { ai }, FakeGuide(CURATED_STORY)).storyFor(PLACE)
 
         assertEquals(listOf(SourcedFact(AI_STORY.facts.single(), StorySource.Ai)), answer?.facts)
         assertEquals(listOf("AI pick"), answer?.knownFor)
@@ -72,7 +72,7 @@ class FallbackGuideRepositoryTest {
 
     @Test
     fun followsTheBundledFactWithTheArticlesOwnWhenThereIsNoAiGuide() = runTest {
-        val answer = FallbackGuideRepository(FakeWikipedia, aiGuide = null, demoGuide = FakeGuide(CURATED_STORY))
+        val answer = FallbackGuideRepository(FakeWikipedia, aiGuide = { null }, demoGuide = FakeGuide(CURATED_STORY))
             .storyFor(PLACE)
 
         assertEquals(listOf(StorySource.Curated, StorySource.Wikipedia), answer?.facts?.map { it.source })
@@ -85,7 +85,7 @@ class FallbackGuideRepositoryTest {
     fun fallsBackAndSaysSoWhenTheAiIsRateLimited() = runTest {
         val limited = FakeGuide(story = null, failure = GuideUnavailableException(GuideNotice.RateLimited))
 
-        val answer = FallbackGuideRepository(FakeWikipedia, limited, FakeGuide(CURATED_STORY)).storyFor(PLACE)
+        val answer = FallbackGuideRepository(FakeWikipedia, { limited }, FakeGuide(CURATED_STORY)).storyFor(PLACE)
 
         assertEquals(StorySource.Curated, answer?.facts?.first()?.source)
         assertEquals(GuideNotice.RateLimited, answer?.notice)
@@ -95,7 +95,7 @@ class FallbackGuideRepositoryTest {
     fun fallsBackToTheArticleWhenNoGuideHasAStory() = runTest {
         val broken = FakeGuide(story = null, failure = GuideUnavailableException(GuideNotice.Unavailable))
 
-        val answer = FallbackGuideRepository(FakeWikipedia, broken, FakeGuide(story = null)).storyFor(PLACE)
+        val answer = FallbackGuideRepository(FakeWikipedia, { broken }, FakeGuide(story = null)).storyFor(PLACE)
 
         assertEquals(listOf(StorySource.Wikipedia), answer?.facts?.map { it.source })
         assertEquals(GuideNotice.Unavailable, answer?.notice)
@@ -105,7 +105,7 @@ class FallbackGuideRepositoryTest {
     fun hasNothingToSayAboutAPlaceWithoutAnArticle() = runTest {
         val ai = FakeGuide(AI_STORY)
 
-        val answer = FallbackGuideRepository(FakeWikipedia, ai, FakeGuide(CURATED_STORY))
+        val answer = FallbackGuideRepository(FakeWikipedia, { ai }, FakeGuide(CURATED_STORY))
             .storyFor(PLACE.copy(wikidataId = "Q0"))
 
         assertNull(answer)
@@ -114,7 +114,7 @@ class FallbackGuideRepositoryTest {
 
     @Test
     fun alwaysCreditsTheArticleTheFactsAreGroundedOn() = runTest {
-        val answer = FallbackGuideRepository(FakeWikipedia, FakeGuide(AI_STORY), FakeGuide(null)).storyFor(PLACE)
+        val answer = FallbackGuideRepository(FakeWikipedia, { FakeGuide(AI_STORY) }, FakeGuide(null)).storyFor(PLACE)
 
         assertEquals(ARTICLE, answer?.article)
     }

@@ -77,7 +77,7 @@ import zeitreise.shared.generated.resources.account_sync_now
 private val FAILURE_COLOR = Color(0xFFB3261E)
 
 /** Spacing between the parts of the section, and the height and padding of a text field. */
-private val SECTION_SPACING = 10.dp
+internal val SECTION_SPACING = 10.dp
 private val FIELD_HEIGHT = 48.dp
 private val FIELD_PADDING = 18.dp
 
@@ -131,11 +131,7 @@ internal fun AccountSection(state: AccountUiState, actions: AccountActions, modi
     if (state == AccountUiState.Hidden) return
     Column(
         verticalArrangement = Arrangement.spacedBy(SECTION_SPACING),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(INSET_CORNER))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = INSET_ALPHA))
-            .padding(INSET_PADDING),
+        modifier = modifier.insetBox(),
     ) {
         when (state) {
             AccountUiState.Hidden -> Unit
@@ -144,6 +140,13 @@ internal fun AccountSection(state: AccountUiState, actions: AccountActions, modi
         }
     }
 }
+
+/** The tinted box a section of the About card sits in, which sets it apart from the rest. */
+@Composable
+internal fun Modifier.insetBox(): Modifier = fillMaxWidth()
+    .clip(RoundedCornerShape(INSET_CORNER))
+    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = INSET_ALPHA))
+    .padding(INSET_PADDING)
 
 @Composable
 private fun SignInForm(state: AccountUiState.SignedOut, actions: AccountActions) {
@@ -263,7 +266,7 @@ private fun Avatar(email: String) {
 
 /** A prominent button that fills the width, and says to wait while [busy]. */
 @Composable
-private fun WideButton(label: StringResource, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun WideButton(label: StringResource, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     GlassButton(onClick = onClick, prominent = true, modifier = modifier.fillMaxWidth()) {
         Text(
             text = stringResource(if (busy) Res.string.account_busy else label),
@@ -279,7 +282,7 @@ private fun WideButton(label: StringResource, busy: Boolean, onClick: () -> Unit
  * hides what's typed.
  */
 @Composable
-private fun AccountField(
+internal fun AccountField(
     value: String,
     onValueChange: (String) -> Unit,
     hint: StringResource,
@@ -339,12 +342,13 @@ private fun FailureText(failure: AccountFailure) {
 
 /** A short message in red about what went wrong. */
 @Composable
-private fun ProblemText(message: StringResource) {
+internal fun ProblemText(message: StringResource) {
     Text(text = stringResource(message), style = MaterialTheme.typography.bodySmall, color = FAILURE_COLOR)
 }
 
+/** A line of quieter text, for explanations. */
 @Composable
-private fun SecondaryText(text: String) {
+internal fun SecondaryText(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,

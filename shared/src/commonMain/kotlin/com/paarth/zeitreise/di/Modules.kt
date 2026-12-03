@@ -4,6 +4,8 @@ import com.paarth.zeitreise.ai.DemoGuide
 import com.paarth.zeitreise.ai.GEMINI_API_KEY
 import com.paarth.zeitreise.ai.GeminiCallBudget
 import com.paarth.zeitreise.ai.GeminiGuide
+import com.paarth.zeitreise.ai.GeminiGuides
+import com.paarth.zeitreise.ai.GeminiKeyStore
 import com.paarth.zeitreise.data.BundledCountryRepository
 import com.paarth.zeitreise.data.BundledLandmarkHistory
 import com.paarth.zeitreise.data.BundledSubdivisionRepository
@@ -39,6 +41,7 @@ import com.paarth.zeitreise.sync.SyncingOnboardingStore
 import com.paarth.zeitreise.sync.SyncingPassport
 import com.paarth.zeitreise.sync.SyncingQuizStore
 import com.paarth.zeitreise.ui.about.AccountViewModel
+import com.paarth.zeitreise.ui.about.GuideKeyViewModel
 import com.paarth.zeitreise.ui.explore.ExploreViewModel
 import com.paarth.zeitreise.ui.globe.GlobeViewModel
 import com.paarth.zeitreise.ui.onboarding.OnboardingViewModel
@@ -114,25 +117,27 @@ public val sharedModule: Module = module {
             readPlaces = { Res.readBytes(DEMO_PLACES).decodeToString() },
         )
     }
-    // Only registered when there is an API key.
-    GEMINI_API_KEY.takeIf { it.isNotBlank() }?.let { key ->
-        single { GeminiCallBudget(settings = get()) }
-        single {
+    // The key comes from local.properties, or from the user in the About card.
+    single { GeminiKeyStore(settings = get(), builtInKey = GEMINI_API_KEY) }
+    single { GeminiCallBudget(settings = get()) }
+    single {
+        GeminiGuides(keys = get()) { key ->
             GeminiGuide.create(apiKey = key, httpClient = get(), cache = get(), budget = get(), dispatcher = get())
         }
     }
     single<GuideRepository> {
-        FallbackGuideRepository(wikipedia = get(), aiGuide = getOrNull<GeminiGuide>(), demoGuide = get<DemoGuide>())
+        FallbackGuideRepository(wikipedia = get(), aiGuide = get<GeminiGuides>()::current, demoGuide = get<DemoGuide>())
     }
     single<HistoryRepository> { KtorHistoryRepository(client = get(), dispatcher = get()) }
     single<LandmarkHistory> {
         BundledLandmarkHistory(readLandmarks = { Res.readBytes(HISTORIC_LANDMARKS).decodeToString() })
     }
     single<ExploreRepository> {
-        GuidedExploreRepository(wikipedia = get(), aiGuide = getOrNull<GeminiGuide>(), demoGuide = get<DemoGuide>())
+        GuidedExploreRepository(wikipedia = get(), aiGuide = get<GeminiGuides>()::current, demoGuide = get<DemoGuide>())
     }
     viewModelOf(::GlobeViewModel)
     viewModelOf(::ExploreViewModel)
+    viewModelOf(::GuideKeyViewModel)
     viewModelOf(::TimeTravelViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModel { QuizViewModel(store = get(), history = get()) }

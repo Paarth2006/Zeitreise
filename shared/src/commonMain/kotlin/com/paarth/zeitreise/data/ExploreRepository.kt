@@ -77,11 +77,12 @@ public interface ExploreRepository {
  * A place is kept only if its article exists, has coordinates and is in or near the country or
  * state, so anything the guide got wrong is dropped. The articles are fetched in parallel.
  *
- * @param aiGuide the AI guide, or `null` if no API key is set.
+ * @param aiGuide the AI guide for the key in use, or `null` if there is no key. It's asked on each
+ *   request, so a key typed into the app takes effect at once.
  */
 internal class GuidedExploreRepository(
     private val wikipedia: WikipediaRepository,
-    private val aiGuide: Guide?,
+    private val aiGuide: () -> Guide?,
     private val demoGuide: Guide,
 ) : ExploreRepository {
 
@@ -164,14 +165,12 @@ internal class GuidedExploreRepository(
     }
 
     /** The AI's places, or the reason there are none. No notice if there is no AI guide at all. */
-    private suspend fun askAi(place: GuidePlace, article: WikiArticle): Pair<List<PlaceSuggestion>?, GuideNotice?> =
-        if (aiGuide == null) {
-            null to null
-        } else {
-            try {
-                aiGuide.suggestPlaces(place, article) to null
-            } catch (unavailable: GuideUnavailableException) {
-                null to unavailable.notice
-            }
+    private suspend fun askAi(place: GuidePlace, article: WikiArticle): Pair<List<PlaceSuggestion>?, GuideNotice?> {
+        val guide = aiGuide() ?: return null to null
+        return try {
+            guide.suggestPlaces(place, article) to null
+        } catch (unavailable: GuideUnavailableException) {
+            null to unavailable.notice
         }
+    }
 }

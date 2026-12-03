@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.paarth.zeitreise.ai.GeminiKeySource
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
 import com.paarth.zeitreise.ui.drawGlobeGlyph
@@ -130,6 +131,8 @@ internal fun AboutSheet(
     onTakeTour: () -> Unit = {},
     account: AccountUiState = AccountUiState.Hidden,
     accountActions: AccountActions = AccountActions(),
+    guideKey: GeminiKeySource = GeminiKeySource.None,
+    guideKeyActions: GuideKeyActions = GuideKeyActions(),
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -159,6 +162,7 @@ internal fun AboutSheet(
             ) {
                 AboutContent(onDismiss = onDismiss, onTakeTour = onTakeTour) {
                     AccountSection(state = account, actions = accountActions)
+                    GuideKeySection(source = guideKey, actions = guideKeyActions)
                 }
             }
         }
