@@ -58,7 +58,7 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 * **Time Travel**
   * A year slider through 54 historical maps, from 123,000 BC to 2010
   * Tap an empire, kingdom or people to fly to it and read its story; with a Gemini key, the guide speaks from the year shown
-  * About sixty landmarks stand only in the years they existed: the Lighthouse of Alexandria falls after 1480, and the Berlin Wall stands from 1961 to 1989
+  * About sixty landmarks stand only in the years they existed: the Lighthouse of Alexandria falls after 1480, and the Aztec capital Tenochtitlan stands in 1492 but is gone by 1530
 
 * **Globe Quiz**
   * Ten questions a round, answered by tapping the globe: "Find Peru", or by capital, "Where is Lima?"
