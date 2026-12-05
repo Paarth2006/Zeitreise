@@ -20,8 +20,12 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.pow
 
-/** Globe radius as a share of the smaller screen side, at zoom 1. */
-private const val RADIUS_FRACTION = 0.46f
+/**
+ * Globe radius at zoom 1, as shares of the screen width and height. The smaller one wins, so the
+ * globe nearly fills a phone's width and still leaves room above and below on a wide screen.
+ */
+private const val RADIUS_WIDTH_FRACTION = 0.49f
+private const val RADIUS_HEIGHT_FRACTION = 0.39f
 
 /** Idle drift speed in degrees per second. A full turn takes four minutes. */
 private const val IDLE_SPIN_DEGREES_PER_SECOND = 1.5
@@ -46,6 +50,12 @@ private const val SCROLL_ZOOM_SENSITIVITY = 0.12f
 
 /** The globe's default vertical position, in the middle of the screen. */
 private const val HALF = 0.5f
+
+/**
+ * How far the whole globe sits above the middle of the screen, so it's centred between the
+ * country-of-the-day button at the top and the taller dock at the bottom.
+ */
+private const val RESTING_LIFT = 0.03f
 
 /** How far a framed country is moved up, so the sheet doesn't cover it. */
 private const val FRAMED_LIFT = 0.16f
@@ -78,8 +88,8 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
     /** Size of the drawing area, used to convert drag pixels into degrees. */
     var viewport: Size by mutableStateOf(Size.Zero)
 
-    /** How far the globe is moved up, as a share of the screen height, while a country is framed. */
-    private var lift by mutableFloatStateOf(0f)
+    /** How far the globe is moved up, as a share of the screen height. It's higher while a country is framed. */
+    private var lift by mutableFloatStateOf(RESTING_LIFT)
 
     /**
      * Whether a flight or fling is still moving the camera. It's Compose state, so the frame loop can
@@ -96,7 +106,8 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
     /** Radius of the globe at the current zoom, in pixels. */
     val radius: Float get() = baseRadius * camera.zoom.toFloat()
 
-    private val baseRadius: Float get() = min(viewport.width, viewport.height) * RADIUS_FRACTION
+    private val baseRadius: Float
+        get() = min(viewport.width * RADIUS_WIDTH_FRACTION, viewport.height * RADIUS_HEIGHT_FRACTION)
 
     /** The projection for what is currently on screen. */
     fun projection(): GlobeProjection = GlobeProjection(
@@ -198,7 +209,7 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
         if (facing == null && camera.zoom == MIN_ZOOM) return
         onPressed()
         val to = facing?.let { camera.pointingAt(it, zoom = MIN_ZOOM) } ?: camera.copy(zoom = MIN_ZOOM)
-        flight = Flight(from = camera, to = to, fromLift = lift, toLift = 0f)
+        flight = Flight(from = camera, to = to, fromLift = lift, toLift = RESTING_LIFT)
         isMoving = true
     }
 

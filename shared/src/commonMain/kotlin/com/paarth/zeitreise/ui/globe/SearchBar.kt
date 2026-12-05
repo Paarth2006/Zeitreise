@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,6 +111,13 @@ private const val HANDLE_END = 0.95f
 /** Where the handle starts, just outside the lens. */
 private const val HANDLE_START_FACTOR = 0.75f
 
+/** Corner radius of and padding inside the dock that holds the toolbar and the field. */
+private val DOCK_CORNER = 28.dp
+private val DOCK_PADDING = 6.dp
+
+/** Opacity of the field's inset inside the dock. */
+private const val INSET_ALPHA = 0.1f
+
 /** Opacity of the dividers between results. */
 private const val DIVIDER_ALPHA = 0.12f
 
@@ -123,6 +132,9 @@ private const val DIVIDER_ALPHA = 0.12f
  * @param onSubmit called when the user presses Search on the keyboard.
  * @param modifier applied to the root element.
  * @param placeholder the hint shown while the field is empty.
+ * @param fieldModifier applied to the field and its Cancel button, without the results or [dockTop].
+ * @param dockTop content shown above the field inside one glass dock, such as the toolbar, or `null`
+ *   for the field on its own.
  */
 @Composable
 internal fun SearchBar(
@@ -133,6 +145,8 @@ internal fun SearchBar(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
     placeholder: StringResource = Res.string.search_placeholder,
+    fieldModifier: Modifier = Modifier,
+    dockTop: (@Composable () -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
@@ -152,36 +166,81 @@ internal fun SearchBar(
         ) {
             SearchResults(results = results, onChoose = choose)
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(RESULTS_GAP),
-        ) {
-            SearchField(
+        val searchRow = @Composable {
+            SearchRow(
                 query = query,
                 placeholder = placeholder,
+                focused = focused,
+                framed = dockTop == null,
                 onQueryChange = onQueryChange,
                 onSearch = {
                     focusManager.clearFocus()
                     onSubmit()
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { focused = it.isFocused },
+                onCancel = {
+                    onQueryChange("")
+                    focusManager.clearFocus()
+                },
+                onFocusChanged = { focused = it },
+                modifier = fieldModifier,
             )
-            AnimatedVisibility(
-                visible = focused,
-                enter = fadeIn() + scaleIn(SEARCH_SPRING, initialScale = RESULTS_START_SCALE),
-                exit = fadeOut() + scaleOut(SEARCH_SPRING, targetScale = RESULTS_START_SCALE),
-            ) {
-                GlassButton(
-                    onClick = {
-                        onQueryChange("")
-                        focusManager.clearFocus()
-                    },
-                    modifier = Modifier.heightIn(min = FIELD_HEIGHT),
-                ) {
-                    Text(text = stringResource(Res.string.search_cancel), style = MaterialTheme.typography.bodyLarge)
+        }
+        if (dockTop == null) {
+            searchRow()
+        } else {
+            GlassPanel(shape = RoundedCornerShape(DOCK_CORNER), modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(DOCK_PADDING)) {
+                    dockTop()
+                    searchRow()
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The search field with a Cancel button beside it while it has focus. On its own the field is a
+ * glass capsule; inside the dock ([framed] is `false`) it's a soft inset in the dock's glass.
+ */
+@Composable
+private fun SearchRow(
+    query: String,
+    placeholder: StringResource,
+    focused: Boolean,
+    framed: Boolean,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onCancel: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RESULTS_GAP),
+        modifier = modifier,
+    ) {
+        SearchField(
+            query = query,
+            placeholder = placeholder,
+            framed = framed,
+            onQueryChange = onQueryChange,
+            onSearch = onSearch,
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { onFocusChanged(it.isFocused) },
+        )
+        AnimatedVisibility(
+            visible = focused,
+            enter = fadeIn() + scaleIn(SEARCH_SPRING, initialScale = RESULTS_START_SCALE),
+            exit = fadeOut() + scaleOut(SEARCH_SPRING, targetScale = RESULTS_START_SCALE),
+        ) {
+            val cancel = @Composable {
+                Text(text = stringResource(Res.string.search_cancel), style = MaterialTheme.typography.bodyLarge)
+            }
+            if (framed) {
+                GlassButton(onClick = onCancel, modifier = Modifier.heightIn(min = FIELD_HEIGHT)) { cancel() }
+            } else {
+                TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = FIELD_HEIGHT)) { cancel() }
             }
         }
     }
@@ -191,12 +250,18 @@ internal fun SearchBar(
 private fun SearchField(
     query: String,
     placeholder: StringResource,
+    framed: Boolean,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val secondary = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA)
-    GlassPanel(shape = CapsuleShape, modifier = modifier.heightIn(min = FIELD_HEIGHT)) {
+    val fieldModifier = modifier.heightIn(min = FIELD_HEIGHT)
+    val inset = MaterialTheme.colorScheme.onSurface.copy(alpha = INSET_ALPHA)
+    FieldFrame(
+        framed = framed,
+        modifier = if (framed) fieldModifier else fieldModifier.background(inset, CapsuleShape),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(HORIZONTAL_PADDING / 2),
@@ -230,6 +295,16 @@ private fun SearchField(
                 Box(Modifier.size(HORIZONTAL_PADDING / 2))
             }
         }
+    }
+}
+
+/** A glass capsule around the field when [framed], or a plain box when the dock's glass is already behind it. */
+@Composable
+private fun FieldFrame(framed: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    if (framed) {
+        GlassPanel(shape = CapsuleShape, modifier = modifier) { content() }
+    } else {
+        Box(modifier = modifier, propagateMinConstraints = true) { content() }
     }
 }
 

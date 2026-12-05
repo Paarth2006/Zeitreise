@@ -62,6 +62,37 @@ private val PANEL_TINT = Color.White.copy(alpha = 0.78f)
 /** Solid colour used instead of glass when there's nothing behind to blur, like in previews. */
 private val PANEL_FALLBACK = Color(0xFFF2F2F7)
 
+/** Night-sky tint for dark glass, so controls over space read as part of it rather than grey slabs. */
+private val DARK_PANEL_TINT = Color(0xFF0B1426).copy(alpha = 0.72f)
+
+/** Solid colour for dark glass when there's nothing behind to blur. */
+private val DARK_PANEL_FALLBACK = Color(0xFF141E33)
+
+/** Text and accent colours on dark glass. */
+private val DARK_GLASS_TEXT = Color(0xFFF2F5FA)
+private val DARK_GLASS_ACCENT = Color(0xFF7CB8FF)
+
+/** How glass is tinted: light, with dark text, for cards; or dark, with light text, for controls over space. */
+internal enum class GlassTone { Light, Dark }
+
+/** The tone of the glass being drawn, so nested panels, buttons and fields match their container. */
+internal val LocalGlassTone = staticCompositionLocalOf { GlassTone.Light }
+
+/**
+ * Shows [content] on dark glass: every glass panel and button inside is tinted like the night sky,
+ * and text and accents turn light so they stay readable.
+ */
+@Composable
+internal fun DarkGlass(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalGlassTone provides GlassTone.Dark) {
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme.copy(onSurface = DARK_GLASS_TEXT, primary = DARK_GLASS_ACCENT),
+            typography = MaterialTheme.typography,
+            content = content,
+        )
+    }
+}
+
 /** The Haze state the glass blurs (the globe). `null` outside the globe screen, which uses a solid fill. */
 internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
 
@@ -89,7 +120,7 @@ internal fun GlassPanel(
     // Pass min constraints on so content can fill a panel with a minimum height.
     Box(
         propagateMinConstraints = true,
-        modifier = modifier.glass(style, shape, frost = PANEL_TINT, fallback = PANEL_FALLBACK),
+        modifier = modifier.glass(style, shape, frost = panelTint(), fallback = panelFallback()),
     ) {
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onSurface,
@@ -138,8 +169,8 @@ internal fun GlassButton(
             .glass(
                 style = style,
                 shape = shape,
-                frost = if (prominent) accent.copy(alpha = PROMINENT_TINT_ALPHA) else PANEL_TINT,
-                fallback = if (prominent) accent else PANEL_FALLBACK,
+                frost = if (prominent) accent.copy(alpha = PROMINENT_TINT_ALPHA) else panelTint(),
+                fallback = if (prominent) accent else panelFallback(),
                 interactionSource = interactions,
             )
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
@@ -166,6 +197,20 @@ internal fun GlassCircleButton(
         contentPadding = 0.dp,
         content = content,
     )
+}
+
+/** The tint over the glass, for the current [GlassTone]. */
+@Composable
+private fun panelTint(): Color = if (LocalGlassTone.current == GlassTone.Dark) DARK_PANEL_TINT else PANEL_TINT
+
+/** The solid fill used when there's nothing to blur, for the current [GlassTone]. */
+@Composable
+private fun panelFallback(): Color = if (LocalGlassTone.current ==
+    GlassTone.Dark
+) {
+    DARK_PANEL_FALLBACK
+} else {
+    PANEL_FALLBACK
 }
 
 /** Draws glass that blurs the globe behind it, or a plain [fallback] fill if there is no globe. */

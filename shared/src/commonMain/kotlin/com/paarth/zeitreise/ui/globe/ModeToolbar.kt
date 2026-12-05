@@ -1,29 +1,33 @@
 package com.paarth.zeitreise.ui.globe
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.ui.ZeitreiseTheme
-import com.paarth.zeitreise.ui.glass.CapsuleShape
 import com.paarth.zeitreise.ui.glass.GLASS_TOUCH_TARGET
-import com.paarth.zeitreise.ui.glass.GlassPanel
 import com.paarth.zeitreise.ui.onboarding.TourStop
 import com.paarth.zeitreise.ui.onboarding.TourTargets
 import com.paarth.zeitreise.ui.onboarding.tourTarget
@@ -41,12 +45,17 @@ import zeitreise.shared.generated.resources.toolbar_passport
 import zeitreise.shared.generated.resources.toolbar_quiz
 import zeitreise.shared.generated.resources.toolbar_time_travel
 
-/** Maximum width of the toolbar, the same as the search bar. */
-private val TOOLBAR_MAX_WIDTH = 480.dp
-
-/** Padding inside the toolbar and inside each item. */
-private val TOOLBAR_PADDING = 6.dp
+/** Padding inside each item. */
 private val ITEM_PADDING = 6.dp
+
+/** The stamp-count badge on the Passport button: its offset from the icon's corner and its padding. */
+private val BADGE_OFFSET_X = 10.dp
+private val BADGE_OFFSET_Y = (-6).dp
+private val BADGE_PADDING_HORIZONTAL = 5.dp
+private val BADGE_MIN_SIZE = 16.dp
+
+/** Red like the pins, so the badge reads as a count of places visited. */
+private val BADGE_COLOR = Color(0xFFFF3B30)
 
 /** Corner radius of the tour's spotlight around an item. */
 private val ITEM_CORNER = 16.dp
@@ -71,41 +80,42 @@ internal class ModeActions(
 )
 
 /**
- * A glass toolbar with labelled buttons for the app's main features, shown above the search bar.
- * Each item has an icon and a short label so it's clear what it does.
+ * The row of labelled buttons for the app's main features, at the top of the dock above the search
+ * field. Each item has an icon and a short label so it's clear what it does.
  *
  * @param actions what each button does.
  * @param modifier applied to the root element.
- * @param tourTargets where the tour records each button's position, so it can point at it.
  * @param enabled whether the buttons react to taps. It's `false` while the toolbar animates away, so
  *   a quick second tap can't start another feature.
+ * @param stamps how many countries are in the passport, shown as a badge on its button.
+ * @param tourTargets where the tour records each button's position, so it can point at it.
  */
 @Composable
 internal fun ModeToolbar(
     actions: ModeActions,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    stamps: Int = 0,
     tourTargets: TourTargets? = null,
 ) {
-    GlassPanel(shape = CapsuleShape, modifier = modifier.widthIn(max = TOOLBAR_MAX_WIDTH).fillMaxWidth()) {
-        Row(modifier = Modifier.padding(TOOLBAR_PADDING)) {
-            listOf(
-                ToolbarEntry(
-                    Res.drawable.ic_time_travel,
-                    Res.string.toolbar_time_travel,
-                    TourStop.TimeTravel,
-                    actions.startTimeTravel,
-                ),
-                ToolbarEntry(Res.drawable.ic_quiz, Res.string.toolbar_quiz, TourStop.Quiz, actions.startQuiz),
-                ToolbarEntry(
-                    Res.drawable.ic_passport,
-                    Res.string.toolbar_passport,
-                    TourStop.Passport,
-                    actions.showPassport,
-                ),
-                ToolbarEntry(Res.drawable.ic_about, Res.string.toolbar_about, TourStop.About, actions.showAbout),
-            ).forEach { entry -> ToolbarItem(entry, enabled, tourTargets) }
-        }
+    Row(modifier = modifier.fillMaxWidth()) {
+        listOf(
+            ToolbarEntry(
+                Res.drawable.ic_time_travel,
+                Res.string.toolbar_time_travel,
+                TourStop.TimeTravel,
+                actions.startTimeTravel,
+            ),
+            ToolbarEntry(Res.drawable.ic_quiz, Res.string.toolbar_quiz, TourStop.Quiz, actions.startQuiz),
+            ToolbarEntry(
+                Res.drawable.ic_passport,
+                Res.string.toolbar_passport,
+                TourStop.Passport,
+                actions.showPassport,
+                badge = stamps.takeIf { it > 0 },
+            ),
+            ToolbarEntry(Res.drawable.ic_about, Res.string.toolbar_about, TourStop.About, actions.showAbout),
+        ).forEach { entry -> ToolbarItem(entry, enabled, tourTargets) }
     }
 }
 
@@ -116,12 +126,14 @@ internal fun ModeToolbar(
  * @property label the text under the icon.
  * @property stop the tour stop that explains this button.
  * @property onClick what the button does.
+ * @property badge a number to show on the icon, or `null` for none.
  */
 private class ToolbarEntry(
     val icon: DrawableResource,
     val label: StringResource,
     val stop: TourStop,
     val onClick: () -> Unit,
+    val badge: Int? = null,
 )
 
 /** One toolbar button: an icon above its label. */
@@ -138,8 +150,16 @@ private fun RowScope.ToolbarItem(entry: ToolbarEntry, enabled: Boolean, tourTarg
             .clickable(enabled = enabled, role = Role.Button, onClick = entry.onClick)
             .padding(ITEM_PADDING),
     ) {
-        // The label below already describes the button, so the icon itself needs no description.
-        Icon(painterResource(entry.icon), contentDescription = null, tint = color, modifier = Modifier.size(ICON_SIZE))
+        Box {
+            // The label below already describes the button, so the icon itself needs no description.
+            Icon(
+                painterResource(entry.icon),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(ICON_SIZE),
+            )
+            entry.badge?.let { count -> CountBadge(count, Modifier.align(Alignment.TopEnd)) }
+        }
         Text(
             text = stringResource(entry.label),
             style = MaterialTheme.typography.labelMedium,
@@ -150,10 +170,27 @@ private fun RowScope.ToolbarItem(entry: ToolbarEntry, enabled: Boolean, tourTarg
     }
 }
 
+/** A small red pill with [count] on the corner of an icon. */
+@Composable
+private fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = count.toString(),
+        style = MaterialTheme.typography.labelSmall,
+        color = Color.White,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        modifier = modifier
+            .offset(x = BADGE_OFFSET_X, y = BADGE_OFFSET_Y)
+            .defaultMinSize(minWidth = BADGE_MIN_SIZE, minHeight = BADGE_MIN_SIZE)
+            .background(BADGE_COLOR, CircleShape)
+            .padding(horizontal = BADGE_PADDING_HORIZONTAL),
+    )
+}
+
 @Preview
 @Composable
 private fun ModeToolbarPreview() {
     ZeitreiseTheme {
-        ModeToolbar(actions = ModeActions({}, {}, {}, {}))
+        ModeToolbar(actions = ModeActions({}, {}, {}, {}), stamps = 3)
     }
 }

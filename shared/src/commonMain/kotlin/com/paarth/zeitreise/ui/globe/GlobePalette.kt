@@ -44,10 +44,10 @@ internal data class GlobePalette(
 )
 
 /** Number of rings in the atmosphere glow. */
-private const val ATMOSPHERE_RINGS = 7
+private const val ATMOSPHERE_RINGS = 18
 
 /** Alpha of the innermost ring. The outer rings fade to zero. */
-private const val ATMOSPHERE_ALPHA = 0.35f
+private const val ATMOSPHERE_ALPHA = 0.4f
 
 /** Creates the globe palette once and remembers it. */
 @Composable

@@ -61,6 +61,14 @@ public class GlobeViewModel(
     /** The selected country, if it was just stamped for the first time. */
     public val newStamp: StateFlow<Country?> = _newStamp.asStateFlow()
 
+    private val _stampCount = MutableStateFlow(0)
+
+    /** How many countries are stamped in the passport, for the badge on the Passport button. */
+    public val stampCount: StateFlow<Int> = _stampCount.asStateFlow()
+
+    /** Reads the number of stamps again after one may have been added. */
+    private val recountStamps: suspend () -> Unit = { _stampCount.value = passport.stamps().size }
+
     private val storyRetries = MutableStateFlow(0)
     private var subdivisionLoad: Job? = null
     private var searchJob: Job? = null
@@ -93,7 +101,10 @@ public class GlobeViewModel(
     /** Saves [country] as the user's home country and stamps it in the passport, as their first stamp. */
     public fun chooseHome(country: Country) {
         updateReady { it.copy(home = country) }
-        viewModelScope.launch { passport.setHome(country) }
+        viewModelScope.launch {
+            passport.setHome(country)
+            recountStamps()
+        }
     }
 
     /** Searches for [query]. A blank query clears the results. */
@@ -145,6 +156,7 @@ public class GlobeViewModel(
         if (country == null) return
         viewModelScope.launch {
             val firstStamp = passport.stamp(country)
+            if (firstStamp) recountStamps()
             // Only show "new stamp" if the country is still selected.
             if (firstStamp && (_uiState.value as? GlobeUiState.Ready)?.selected == country) _newStamp.value = country
         }
@@ -160,6 +172,7 @@ public class GlobeViewModel(
 
     private fun loadCountries() {
         viewModelScope.launch {
+            recountStamps()
             val homeKey = passport.home()
             _uiState.value = runCatching { countries.loadCountries() }
                 .fold(

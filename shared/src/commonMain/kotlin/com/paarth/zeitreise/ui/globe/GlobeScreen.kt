@@ -7,10 +7,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,6 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +56,7 @@ import com.paarth.zeitreise.ui.about.AboutSheet
 import com.paarth.zeitreise.ui.about.AccountViewModel
 import com.paarth.zeitreise.ui.about.GuideKeyViewModel
 import com.paarth.zeitreise.ui.about.actions
+import com.paarth.zeitreise.ui.displayFontFamily
 import com.paarth.zeitreise.ui.explore.ExplorePanel
 import com.paarth.zeitreise.ui.explore.ExploreState
 import com.paarth.zeitreise.ui.explore.ExploreViewModel
@@ -59,6 +64,7 @@ import com.paarth.zeitreise.ui.explore.LandmarkCard
 import com.paarth.zeitreise.ui.explore.PlaceSheet
 import com.paarth.zeitreise.ui.explore.about
 import com.paarth.zeitreise.ui.explore.landmarksIn
+import com.paarth.zeitreise.ui.glass.DarkGlass
 import com.paarth.zeitreise.ui.glass.LocalGlassBackdrop
 import com.paarth.zeitreise.ui.glass.SHEET_BODY_END_PADDING
 import com.paarth.zeitreise.ui.onboarding.CoachHint
@@ -87,6 +93,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import zeitreise.shared.generated.resources.Res
+import zeitreise.shared.generated.resources.globe_invitation
 import zeitreise.shared.generated.resources.home_cancel
 import zeitreise.shared.generated.resources.home_change_body
 import zeitreise.shared.generated.resources.loading_world
@@ -114,6 +121,10 @@ private val CONTROL_SPRING = spring<Float>(
 
 /** Haze layer of the controls, above the globe (0). */
 private const val CONTROLS_LAYER = 1f
+
+/** A soft shadow under the invitation line, so it reads over bright land as well as space. */
+private const val INVITATION_SHADOW_ALPHA = 0.6f
+private const val INVITATION_SHADOW_BLUR = 12f
 
 /** Duration of the globe's intro animation in milliseconds. */
 private const val INTRO_MILLIS = 1_200
@@ -207,6 +218,7 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
                     actions = actions,
                     mode = globeMode(travel, quizState),
                     modeActions = models.modeActions(quizActions) { cards.showAbout = true },
+                    stamps = models.globe.stampCount.collectAsStateWithLifecycle().value,
                 )
                 TimeTravelControls(
                     state = travel,
@@ -478,12 +490,17 @@ private fun BoxScope.Controls(
     actions: GlobeScreenActions,
     mode: GlobeMode,
     modeActions: ModeActions,
+    stamps: Int,
 ) {
     // The tour explains the controls, so they stay visible while it runs.
     val exploring = (step == OnboardingStep.Finished || step is OnboardingStep.Tour) && mode == GlobeMode.Explore
     val tourTargets = remember { TourTargets() }
+    // The invitation greets a fresh visit and bows out once the first country is opened.
+    var openedCountry by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.selected) { if (state.selected != null) openedCountry = true }
     TodayChip(
         today = state.countryOfTheDay?.takeIf { exploring && state.selected == null },
+        invite = !openedCountry && step == OnboardingStep.Finished && mode == GlobeMode.Explore,
         onOpenToday = actions::selectCountry,
         tourTargets = tourTargets,
     )
@@ -493,6 +510,7 @@ private fun BoxScope.Controls(
         results = searchResults,
         actions = actions,
         modeActions = modeActions,
+        stamps = stamps,
         tourTargets = tourTargets,
         demoText = searchDemo,
     )
@@ -568,35 +586,64 @@ private fun BoxScope.OnboardingLayers(
     }
 }
 
-/** The country-of-the-day chip at the top, shown while no country is open. */
+/**
+ * The country-of-the-day button at the top, shown while no country is open, with the invitation
+ * line under it while [invite] is `true`.
+ */
 @Composable
-private fun BoxScope.TodayChip(today: Country?, onOpenToday: (Country) -> Unit, tourTargets: TourTargets) {
+private fun BoxScope.TodayChip(
+    today: Country?,
+    invite: Boolean,
+    onOpenToday: (Country) -> Unit,
+    tourTargets: TourTargets,
+) {
     // Keep the last country while the chip fades out.
     var lastToday by remember { mutableStateOf(today) }
     LaunchedEffect(today) { if (today != null) lastToday = today }
-    AnimatedVisibility(
-        visible = today != null,
-        enter = fadeIn() + scaleIn(CONTROL_SPRING, initialScale = CONTROL_START_SCALE),
-        exit = fadeOut() + scaleOut(CONTROL_SPRING, targetScale = CONTROL_START_SCALE),
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CONTROL_SPACING),
         modifier = Modifier
             .align(Alignment.TopCenter)
             .safeDrawingPadding()
             .padding(CONTROL_MARGIN),
     ) {
-        lastToday?.let {
-            CountryOfTheDayChip(
-                country = it,
-                onOpen = onOpenToday,
-                modifier = Modifier.tourTarget(tourTargets, TourStop.CountryOfTheDay),
+        AnimatedVisibility(
+            visible = today != null,
+            enter = fadeIn() + scaleIn(CONTROL_SPRING, initialScale = CONTROL_START_SCALE),
+            exit = fadeOut() + scaleOut(CONTROL_SPRING, targetScale = CONTROL_START_SCALE),
+        ) {
+            lastToday?.let {
+                DarkGlass {
+                    CountryOfTheDayChip(
+                        country = it,
+                        onOpen = onOpenToday,
+                        modifier = Modifier.tourTarget(tourTargets, TourStop.CountryOfTheDay),
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(visible = invite && today != null, enter = fadeIn(), exit = fadeOut()) {
+            Text(
+                text = stringResource(Res.string.globe_invitation),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = displayFontFamily(),
+                    shadow = Shadow(
+                        Color.Black.copy(alpha = INVITATION_SHADOW_ALPHA),
+                        blurRadius = INVITATION_SHADOW_BLUR,
+                    ),
+                ),
+                color = Color.White,
+                textAlign = TextAlign.Center,
             )
         }
     }
 }
 
 /**
- * The toolbar and the search bar, shown while no country is open. The search bar keeps its own
- * query text, and the toolbar hides while the user is typing a search. During the tour the search
- * bar shows [demoText] instead.
+ * The dock at the bottom: the toolbar and the search field in one pane of dark glass, shown while no
+ * country is open. It keeps its own query text, and the toolbar folds away while a search is typed.
+ * During the tour the search field shows [demoText] instead.
  */
 @Composable
 private fun BoxScope.SearchControl(
@@ -604,6 +651,7 @@ private fun BoxScope.SearchControl(
     results: List<SearchResult>,
     actions: GlobeScreenActions,
     modeActions: ModeActions,
+    stamps: Int,
     tourTargets: TourTargets,
     demoText: String?,
 ) {
@@ -624,18 +672,11 @@ private fun BoxScope.SearchControl(
             .safeDrawingPadding()
             .padding(CONTROL_MARGIN),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(CONTROL_SPACING)) {
-            AnimatedVisibility(
-                visible = query.isEmpty(),
-                enter = fadeIn() + scaleIn(CONTROL_SPRING, initialScale = CONTROL_START_SCALE),
-                exit = fadeOut() + scaleOut(CONTROL_SPRING, targetScale = CONTROL_START_SCALE),
-            ) {
-                ModeToolbar(actions = modeActions, enabled = visible && query.isEmpty(), tourTargets = tourTargets)
-            }
+        DarkGlass {
             SearchBar(
                 query = demoText ?: query,
                 results = results,
-                modifier = Modifier.tourTarget(tourTargets, TourStop.Search),
+                fieldModifier = Modifier.tourTarget(tourTargets, TourStop.Search),
                 onQueryChange = { text ->
                     query = text
                     actions.search(text)
@@ -647,6 +688,21 @@ private fun BoxScope.SearchControl(
                 onSubmit = {
                     actions.submitSearch(query)
                     query = ""
+                },
+                dockTop = {
+                    // The buttons fold away while a search is typed, leaving room for the results.
+                    AnimatedVisibility(
+                        visible = query.isEmpty(),
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        ModeToolbar(
+                            actions = modeActions,
+                            enabled = visible && query.isEmpty(),
+                            stamps = stamps,
+                            tourTargets = tourTargets,
+                        )
+                    }
                 },
             )
         }

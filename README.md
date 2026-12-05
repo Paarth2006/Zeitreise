@@ -38,15 +38,15 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 
 * **Interactive Globe**
   * Drag to turn the globe, with inertia when you let go; pinch or scroll to zoom
-  * All 242 countries and territories, with borders, a graticule, an atmosphere glow and a starfield
+  * All 242 countries and territories, with borders, a graticule, sunlit shading, an atmosphere glow and a starfield
   * Tap a country to fly to it; its states and provinces fade in with their names, and tapping one zooms in on it
-  * Search for any country or state, with a glass toolbar above it for Time Travel, the quiz, the passport and About
+  * One dark glass dock at the bottom: buttons for Time Travel, the quiz, the passport (with a badge counting your stamps) and About, above a search field for any country or state; the buttons fold away while you type
   * A slow drift when left alone, and no drawing at all while the globe is still, so it costs no battery
 
 * **Countries**
   * A glass sheet with each country's flag, continent and capital (every capital, for countries such as South Africa or Bolivia)
   * A surprising fact from the guide, "Next fact" for more, and a link to the full Wikipedia article
-  * A country of the day, the same on every device, in a chip that flies you there
+  * A country of the day, the same on every device, in a button at the top that flies you there
 
 * **Places to Visit**
   * "Explore places" asks the guide for about eight places worth a visit, in a country or in a single state

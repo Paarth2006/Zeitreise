@@ -68,10 +68,24 @@ private const val OCEAN_LIGHT_OFFSET = 0.35f
 private const val OCEAN_GRADIENT_SPREAD = 1.45f
 
 /** How far the atmosphere glow extends past the globe, as a share of the radius. */
-private const val ATMOSPHERE_SPREAD = 0.1f
+private const val ATMOSPHERE_SPREAD = 0.16f
 
-/** Width of one atmosphere ring, in pixels. */
-private const val ATMOSPHERE_RING_WIDTH = 6f
+/** Where the sun sits for the shading, as a share of the radius up and to the left of the centre. */
+private const val SUN_OFFSET = 0.45f
+
+/** Reach of the shadow, as a share of the radius, and how far along it the darkening starts. */
+private const val SHADE_SPREAD = 1.9f
+private const val SHADE_START = 0.42f
+
+/** Reach of the sunlit highlight, as a share of the radius. */
+private const val HIGHLIGHT_SPREAD = 0.75f
+
+/** The night side's tint and the sunlit highlight's. */
+private val SHADE_COLOR = Color(0xFF020814).copy(alpha = 0.42f)
+private val HIGHLIGHT_COLOR = Color.White.copy(alpha = 0.14f)
+
+/** Each ring is drawn this much wider than the gap to the next, so neighbours overlap without stripes. */
+private const val ATMOSPHERE_RING_OVERLAP = 1.6f
 
 /** Size of the faintest stars in pixels. Each brighter group is [STAR_SIZE_STEP] bigger. */
 private const val STAR_BASE_SIZE = 1.6f
@@ -200,7 +214,7 @@ internal fun GlobeView(
             drawSubdivisions(subdivisionGeometry, projection, selected, subdivisionAlpha, palette)
             labels.draw(this, projection, subdivisionAlpha, selected)
         }
-        drawAtmosphere(projection, palette)
+        drawLight(projection, palette)
         drawLandmarkPins(pins, projection, openPin, pinDrop)
     }
 }
@@ -514,19 +528,40 @@ private fun DrawScope.drawSubdivisions(
 }
 
 /**
- * Draws the atmosphere glow as fading rings. Rings are used instead of a gradient brush because the
- * brush would have to be rebuilt whenever the radius changes.
+ * Light from the top left: a soft highlight where the sun sits and a shadow deepening towards the
+ * far edge, so the globe reads as a ball rather than a flat disc. Then the atmosphere glow, drawn
+ * as fading rings so its colours don't need a new brush whenever the radius changes.
  */
-private fun DrawScope.drawAtmosphere(projection: GlobeProjection, palette: GlobePalette) {
+private fun DrawScope.drawLight(projection: GlobeProjection, palette: GlobePalette) {
     val center = projection.screenCenter()
     val radius = projection.scaledRadius.toFloat()
+    val sun = Offset(center.x - radius * SUN_OFFSET, center.y - radius * SUN_OFFSET)
+    drawCircle(
+        brush = Brush.radialGradient(
+            SHADE_START to Color.Transparent,
+            1f to SHADE_COLOR,
+            center = sun,
+            radius = radius * SHADE_SPREAD,
+        ),
+        radius = radius,
+        center = center,
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            listOf(HIGHLIGHT_COLOR, Color.Transparent),
+            center = sun,
+            radius = radius * HIGHLIGHT_SPREAD,
+        ),
+        radius = radius,
+        center = center,
+    )
     val step = radius * ATMOSPHERE_SPREAD / palette.atmosphere.size
     palette.atmosphere.forEachIndexed { ring, color ->
         drawCircle(
             color = color,
             radius = radius + step * ring,
             center = center,
-            style = Stroke(width = ATMOSPHERE_RING_WIDTH),
+            style = Stroke(width = step * ATMOSPHERE_RING_OVERLAP),
         )
     }
 }
