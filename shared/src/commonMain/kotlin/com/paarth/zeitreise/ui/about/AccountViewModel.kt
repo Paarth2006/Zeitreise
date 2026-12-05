@@ -19,24 +19,14 @@ internal sealed interface AccountUiState {
     /** This build has no sync, so the section is left out. */
     data object Hidden : AccountUiState
 
-    /**
-     * Signing in or creating an account. The email and password stay in the form as they are
-     * typed, so fast typing never races a round trip through here.
-     *
-     * @property showProblems whether to point out a wrong email or short password. It turns on
-     *   the first time the user tries to go on, so nothing is flagged while they are still typing.
-     */
+    /** Signing in or creating an account. */
     data class SignedOut(
         val showProblems: Boolean = false,
         val busy: Boolean = false,
         val failure: AccountFailure? = null,
     ) : AccountUiState
 
-    /**
-     * Signed in as [email].
-     *
-     * @property confirmingDelete whether the user tapped Delete account and is asked to confirm.
-     */
+    /** Signed in as [email]. */
     data class SignedIn(
         val email: String,
         val busy: Boolean = false,
@@ -89,16 +79,16 @@ internal class AccountViewModel(private val account: Account) : ViewModel() {
         confirmingDelete.value = asking
     }
 
-    /** Deletes the account and the progress saved in it. The progress stays on this device. */
+    /** Deletes the account and the progress saved in it. */
     fun deleteAccount() = perform(account::deleteAccount, onDone = { confirmingDelete.value = false })
 
-    /** Signs out. The progress stays on this device. */
+    /** Signs out. */
     fun signOut() = perform({
         account.signOut()
         AccountResult.Done
     })
 
-    /** Whether [email] and [password] look right. If not, the problems are pointed out instead. */
+    /** Whether [email] and [password] look right. */
     private fun looksRight(email: String, password: String): Boolean {
         val fine = credentialsProblem(email, password) == null
         if (!fine) showProblems.value = true

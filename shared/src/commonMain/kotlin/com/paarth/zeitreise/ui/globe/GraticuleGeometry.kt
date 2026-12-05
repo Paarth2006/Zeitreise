@@ -22,13 +22,13 @@ private const val GRID_MAX_PARALLEL = 60
 /** Degrees of longitude from the prime meridian to the antimeridian. */
 private const val HALF_TURN_DEGREES = 180
 
-/** The graticule lines. They are open paths, so they stop at the horizon instead of running along the edge. */
+/** The graticule lines. */
 internal class GraticuleGeometry {
     private val lines: List<DoubleArray> = buildGraticuleLines()
     private val screens: List<FloatArray> = lines.map { FloatArray(it.size / SPHERE_STRIDE * PAIR_STRIDE) }
     private val facings: List<BooleanArray> = lines.map { BooleanArray(it.size / SPHERE_STRIDE) }
 
-    /** The projected lines. Only valid after [update] was called. */
+    /** The projected lines. */
     val path: Path = Path()
 
     /** Projects the lines for [projection]. */

@@ -12,12 +12,6 @@ import kotlinx.serialization.Serializable
 /**
  * Everything the app keeps for a user, as one document that is saved in the cloud and copied to
  * each of their devices.
- *
- * @property stamps the passport keys of the stamped countries, oldest first.
- * @property home the passport key of the user's home country.
- * @property holder the name the user wrote in the passport.
- * @property bestQuizScore the best quiz score on any device.
- * @property onboardingDone whether the user went through the onboarding on any device.
  */
 @Serializable
 internal data class SyncedProgress(
@@ -28,11 +22,7 @@ internal data class SyncedProgress(
     val onboardingDone: Boolean = false,
 )
 
-/**
- * Combines two copies of the progress. Stamps from both are kept, in this copy's order first, and
- * the better score and the finished onboarding win. For the home country and the name, this copy's
- * value wins and the other one only fills a gap.
- */
+/** Combines two copies of the progress. */
 internal fun SyncedProgress.mergedWith(other: SyncedProgress): SyncedProgress = SyncedProgress(
     stamps = (stamps + other.stamps).distinct(),
     home = home ?: other.home,

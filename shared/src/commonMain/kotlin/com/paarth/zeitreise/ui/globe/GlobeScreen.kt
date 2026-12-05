@@ -133,13 +133,7 @@ private const val INTRO_MILLIS = 1_200
 /** Starting scale of the intro animation. */
 private const val INTRO_START_SCALE = 0.82f
 
-/**
- * The main screen: the globe, the country sheet and the onboarding.
- *
- * The globe fills the whole window, while text and controls stay inside the safe area.
- *
- * @param modifier applied to the root element.
- */
+/** The main screen: the globe, the country sheet and the onboarding. */
 @Composable
 internal fun GlobeScreen(modifier: Modifier = Modifier) {
     val models = ScreenModels(
@@ -163,7 +157,7 @@ internal fun GlobeScreen(modifier: Modifier = Modifier) {
     }
 }
 
-/** All view models used by the globe screen. It's a data class so it can be used as a `remember` key. */
+/** All view models used by the globe screen. */
 private data class ScreenModels(
     val globe: GlobeViewModel,
     val onboarding: OnboardingViewModel,
@@ -236,22 +230,14 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
     }
 }
 
-/**
- * Which cards are open over the globe. Both survive configuration changes.
- *
- * @property showAbout whether the About card is open.
- * @property choosingHome whether the user is picking a new home country from the passport.
- */
+/** Which cards are open over the globe. */
 @Stable
 private class OpenCards(showAbout: MutableState<Boolean>, choosingHome: MutableState<Boolean>) {
     var showAbout by showAbout
     var choosingHome by choosingHome
 }
 
-/**
- * Whether a card over the globe covers the controls: About, the passport or the home picker. The
- * controls step aside then, so they don't show through the card's glass.
- */
+/** Whether a card over the globe covers the controls: About, the passport or the home picker. */
 @Composable
 private fun OpenCards.coversControls(passport: PassportViewModel): Boolean =
     showAbout || choosingHome || passport.book.collectAsStateWithLifecycle().value != null
@@ -296,7 +282,7 @@ private fun CardSheets(models: ScreenModels, countries: List<Country>, cards: Op
     }
 }
 
-/** Toolbar actions. Each one starts a mode or opens a sheet over the globe. */
+/** Toolbar actions. */
 private fun ScreenModels.modeActions(quiz: QuizActions, showAbout: () -> Unit) = ModeActions(
     startTimeTravel = timeTravel::start,
     startQuiz = quiz.playAgain,
@@ -304,10 +290,7 @@ private fun ScreenModels.modeActions(quiz: QuizActions, showAbout: () -> Unit) =
     showAbout = showAbout,
 )
 
-/**
- * The historical map to draw, or `null` for today's world. While the next year's map loads, the
- * previous one stays visible so today's map doesn't flash in between.
- */
+/** The historical map to draw, or `null` for today's world. */
 @Composable
 private fun rememberPastGlobe(travel: TimeTravelState): PastGlobe? {
     var lastMap by remember { mutableStateOf<HistoricalMap?>(null) }
@@ -317,7 +300,7 @@ private fun rememberPastGlobe(travel: TimeTravelState): PastGlobe? {
     return on?.let { PastGlobe(map = ready ?: lastMap, selected = it.selected) }
 }
 
-/** Time Travel actions. Going back to today also closes any open landmark card. */
+/** Time Travel actions. */
 private fun TimeTravelViewModel.controlActions(places: ExploreViewModel) = TimeTravelActions(
     selectYear = ::selectYear,
     retry = ::retry,
@@ -333,7 +316,7 @@ private fun TimeTravelViewModel.controlActions(places: ExploreViewModel) = TimeT
     ),
 )
 
-/** Quiz panel actions. Each round picks from [countries]. */
+/** Quiz panel actions. */
 private fun QuizViewModel.controlActions(countries: List<Country>) = QuizActions(
     reveal = ::reveal,
     next = ::next,
@@ -364,13 +347,7 @@ private fun globeMode(travel: TimeTravelState, quiz: QuizState) = when {
     else -> GlobeMode.Explore
 }
 
-/**
- * The pins on the globe and the open card.
- *
- * @property explore the Explore state for the selected country or state, [ExploreState.Idle] if nothing yet.
- * @property pins the selected country's or state's places, or the landmarks of the year in Time Travel.
- * @property openCard the open card for one of [pins], if any.
- */
+/** The pins on the globe and the open card. */
 private data class PlacesOnGlobe(val explore: ExploreState, val pins: List<Pinned>, val openCard: LandmarkCard?) {
     companion object {
         /** Works out what to show for [selected] from [state], [card] and Time Travel. */
@@ -388,10 +365,7 @@ private data class PlacesOnGlobe(val explore: ExploreState, val pins: List<Pinne
     }
 }
 
-/**
- * All actions of the globe screen in one place. This way the onboarding hears about every
- * selection (tap or search), and an open place card closes when another country is picked.
- */
+/** All actions of the globe screen in one place. */
 private class GlobeScreenActions(
     private val globe: GlobeViewModel,
     private val onboarding: OnboardingViewModel,
@@ -480,7 +454,7 @@ private fun ReadyGlobe(
 
 /**
  * Everything on top of the globe: the top buttons, the search bar or country sheet at the bottom,
- * and the onboarding. The search bar is hidden while a country is open.
+ * and the onboarding.
  */
 @Composable
 private fun BoxScope.Controls(
@@ -646,9 +620,8 @@ private fun BoxScope.TodayChip(
 }
 
 /**
- * The dock at the bottom: the toolbar and the search field in one pane of dark glass, shown while no
- * country is open. It keeps its own query text, and the toolbar folds away while a search is typed.
- * During the tour the search field shows [demoText] instead.
+ * The dock at the bottom: the toolbar and the search field in one pane of dark glass, shown while
+ * no country is open.
  */
 @Composable
 private fun BoxScope.SearchControl(

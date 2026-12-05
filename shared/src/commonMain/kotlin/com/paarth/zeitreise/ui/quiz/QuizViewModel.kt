@@ -28,12 +28,11 @@ import kotlin.random.Random
 
 /**
  * Runs the quiz: asks the questions, checks the answers and saves the best score. It doesn't use
- * the AI. The last [PAST_QUESTIONS] questions of a round are about the past, on maps downloaded
- * while the first ones are answered; offline, they are about today instead.
+ * the AI.
  *
  * @param random used to pick the questions. Tests pass a fixed seed.
  */
-public class QuizViewModel(
+internal class QuizViewModel(
     private val store: QuizStore,
     private val history: HistoryRepository,
     private val random: Random = Random.Default,
@@ -42,12 +41,12 @@ public class QuizViewModel(
     private val _state = MutableStateFlow<QuizState>(QuizState.Off)
 
     /** The quiz state. */
-    public val state: StateFlow<QuizState> = _state.asStateFlow()
+    val state: StateFlow<QuizState> = _state.asStateFlow()
 
     private var pastJob: Job? = null
 
     /** Starts a new round with questions from [countries], and fetches the maps for its past questions. */
-    public fun start(countries: List<Country>) {
+    fun start(countries: List<Country>) {
         pastJob?.cancel()
         val today = quizQuestions(countries, random, count = QUIZ_LENGTH - PAST_QUESTIONS)
         if (today.isEmpty()) return
@@ -62,12 +61,12 @@ public class QuizViewModel(
     }
 
     /** Answers with the tapped country or realm. Taps on the ocean (`null`) are ignored. */
-    public fun answer(place: Territory?) {
+    fun answer(place: Territory?) {
         if (place != null) updateRound { it.answer(place) }
     }
 
     /** Skips the question and shows the answer. */
-    public fun reveal() {
+    fun reveal() {
         updateRound { it.answer(null) }
     }
 
@@ -75,7 +74,7 @@ public class QuizViewModel(
      * Goes to the next question, or ends the round after the last one. If the past questions are
      * still on their way, it waits for them first.
      */
-    public fun next() {
+    fun next() {
         val round = (_state.value as? QuizState.Playing)?.round ?: return
         if (!round.answered) return
         val waiting = pastJob?.takeIf { it.isActive && round.isLast }
@@ -90,7 +89,7 @@ public class QuizViewModel(
     }
 
     /** Ends the quiz. */
-    public fun stop() {
+    fun stop() {
         pastJob?.cancel()
         _state.value = QuizState.Off
     }

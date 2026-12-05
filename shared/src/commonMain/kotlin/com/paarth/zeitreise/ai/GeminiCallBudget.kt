@@ -14,10 +14,7 @@ internal const val CALLS_PER_DAY: Int = 20
 private const val MINUTE_MILLIS = 60_000L
 private const val DAY_MILLIS = 86_400_000L
 
-/**
- * Gemini's daily quota resets at midnight Pacific time. Counting days from UTC-8 means the app's
- * day never ends before Google's does, even in summer time.
- */
+/** Gemini's daily quota resets at midnight Pacific time. */
 private const val PACIFIC_OFFSET_MILLIS = 8 * 3_600_000L
 
 private const val KEY_RECENT_CALLS = "gemini.recentCalls"
@@ -37,13 +34,7 @@ internal enum class BudgetCheck {
     DayUsed,
 }
 
-/**
- * Keeps the app's Gemini requests inside the free tier, so the key is never cut off. It counts
- * every request before it is sent and saves the counts, so restarting the app doesn't reset them.
- * When it says no, the guide falls back to the bundled content and Wikipedia instead.
- *
- * @param now the current time in milliseconds since 1970.
- */
+/** Keeps the app's Gemini requests inside the free tier, so the key is never cut off. */
 internal class GeminiCallBudget(
     private val settings: Settings,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -73,10 +64,7 @@ internal class GeminiCallBudget(
         }
     }
 
-    /**
-     * Gemini turned a request down for quota. Waits a minute before the next one, or, if the daily
-     * quota is used up, until tomorrow.
-     */
+    /** Gemini turned a request down for quota. */
     suspend fun rejected(daily: Boolean): Unit = mutex.withLock {
         val time = now()
         if (daily) {

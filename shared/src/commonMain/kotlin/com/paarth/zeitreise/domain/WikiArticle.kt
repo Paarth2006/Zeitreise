@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  * @property longitude where the article's subject lies, when Wikipedia gives it coordinates.
  */
 @Serializable
-public data class WikiArticle(
+internal data class WikiArticle(
     val title: String,
     val description: String? = null,
     val extract: String,

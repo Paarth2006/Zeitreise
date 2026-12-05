@@ -57,10 +57,7 @@ private val SOUTH_SQUARE = Subdivision(
     ),
 )
 
-/**
- * A Wikipedia with an article on Squareland and on a few places in and out of it. Its search finds
- * [sights].
- */
+/** A Wikipedia with an article on Squareland and on a few places in and out of it. */
 private class SquarelandWikipedia(
     private val down: Set<String> = emptySet(),
     private val sights: List<String> = emptyList(),

@@ -52,15 +52,7 @@ private const val STAMP_LAND_MILLIS = 160L
 /** Space around the new stamp. */
 private val STAMP_SPACING = 12.dp
 
-/**
- * The glass sheet for the selected country (or state), with [content] below the header.
- *
- * @param country the selected country, or `null` to hide the sheet.
- * @param subdivision the selected state inside [country], if any.
- * @param newStamp whether [country] was just stamped in the passport for the first time.
- * @param onClose called when the close button is tapped.
- * @param modifier applied to the root element.
- */
+/** The glass sheet for the selected country (or state), with [content] below the header. */
 @Composable
 internal fun CountrySheet(
     country: Country?,
@@ -90,10 +82,7 @@ internal fun CountrySheet(
     }
 }
 
-/**
- * The passport stamp for a country opened for the first time. It thumps down from above with a
- * small bounce and a tap of haptic feedback, like a real stamp.
- */
+/** The passport stamp for a country opened for the first time. */
 @Composable
 private fun NewStamp(country: Country, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current

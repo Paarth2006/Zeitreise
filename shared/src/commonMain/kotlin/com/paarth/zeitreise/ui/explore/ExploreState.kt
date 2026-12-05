@@ -5,18 +5,18 @@ import com.paarth.zeitreise.domain.PlacesToVisit
 import com.paarth.zeitreise.domain.Territory
 
 /** The state of finding places to visit. */
-public sealed interface ExploreState {
+internal sealed interface ExploreState {
     /** Nothing requested yet. */
-    public data object Idle : ExploreState
+    data object Idle : ExploreState
 
     /** Places in [area], a country or a state, are loading. */
-    public data class Loading(val area: Territory) : ExploreState
+    data class Loading(val area: Territory) : ExploreState
 
     /** The places found in [area]. */
-    public data class Ready(val area: Territory, val places: PlacesToVisit) : ExploreState
+    data class Ready(val area: Territory, val places: PlacesToVisit) : ExploreState
 
     /** Wikipedia couldn't be reached for [area]. */
-    public data class Failed(val area: Territory) : ExploreState
+    data class Failed(val area: Territory) : ExploreState
 }
 
 /** The places in [area], or none if this state is about another country or state. */
@@ -37,4 +37,4 @@ internal fun ExploreState.about(area: Territory?): ExploreState = when (this) {
  * @property landmark the place shown.
  * @property facts facts from its article, or `null` while loading.
  */
-public data class LandmarkCard(val landmark: Landmark, val facts: List<String>? = null)
+internal data class LandmarkCard(val landmark: Landmark, val facts: List<String>? = null)

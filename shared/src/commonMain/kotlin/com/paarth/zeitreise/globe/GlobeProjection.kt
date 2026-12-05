@@ -20,27 +20,19 @@ internal const val PAIR_STRIDE: Int = 2
  * @property x horizontal screen position in pixels.
  * @property y vertical screen position in pixels.
  */
-public data class ProjectedPoint(val x: Double, val y: Double)
+internal data class ProjectedPoint(val x: Double, val y: Double)
 
 /**
  * Orthographic projection of the globe for one camera and viewport.
- *
- * The visible hemisphere is drawn as a disc of [scaledRadius] pixels and the far side is hidden.
- * It is immutable and cheap to create, so a new one is made whenever the camera or viewport changes.
  *
  * @param camera orientation and magnification to project with.
  * @property centerX horizontal screen position of the centre of the globe, in pixels.
  * @property centerY vertical screen position of the centre of the globe, in pixels.
  * @property baseRadius radius of the globe at [MIN_ZOOM], in pixels.
  */
-public class GlobeProjection(
-    camera: GlobeCamera,
-    public val centerX: Double,
-    public val centerY: Double,
-    public val baseRadius: Double,
-) {
+internal class GlobeProjection(camera: GlobeCamera, val centerX: Double, val centerY: Double, val baseRadius: Double) {
     /** Radius of the globe at the camera's zoom level, in pixels. */
-    public val scaledRadius: Double = baseRadius * camera.zoom
+    val scaledRadius: Double = baseRadius * camera.zoom
 
     /** How many pixels one degree of arc covers at the centre of the view. */
     internal val pixelsPerDegree: Double = scaledRadius * PI / DEGREES_PER_HALF_TURN
@@ -56,20 +48,17 @@ public class GlobeProjection(
         if (reach >= 1.0) PI / 2 else asin(reach)
     }
 
-    /**
-     * Whether any part of a region within [radiusDegrees] of [center] could be on screen. Only the
-     * bounding circle is checked, so off-screen outlines are skipped before projecting anything.
-     */
+    /** Whether any part of a region within [radiusDegrees] of [center] could be on screen. */
     internal fun mayShow(center: SpherePoint, radiusDegrees: Double): Boolean {
         val angleFromView = acos(depthOf(center).coerceIn(-1.0, 1.0))
         return angleFromView <= visibleAngle + radiusDegrees.toRadians()
     }
 
     /** Whether [point] lies on the hemisphere facing the viewer. */
-    public fun isVisible(point: GeoPoint): Boolean = depthOf(point.toSpherePoint()) >= 0.0
+    fun isVisible(point: GeoPoint): Boolean = depthOf(point.toSpherePoint()) >= 0.0
 
     /** Projects [point] onto the screen, or returns `null` if it is on the far side of the globe. */
-    public fun project(point: GeoPoint): ProjectedPoint? {
+    fun project(point: GeoPoint): ProjectedPoint? {
         val sphere = point.toSpherePoint()
         if (depthOf(sphere) < 0.0) return null
         val rotatedX = sphere.x * cosYaw - sphere.z * sinYaw
@@ -81,18 +70,7 @@ public class GlobeProjection(
         )
     }
 
-    /**
-     * Projects a whole outline in one pass, writing screen coordinates into [screen].
-     *
-     * Hidden vertices are moved onto the edge of the disc instead of being dropped, so an outline
-     * that crosses the horizon still closes along the edge.
-     *
-     * @param sphere packed `x, y, z` triples on the unit sphere, as produced at load time.
-     * @param screen packed `x, y` screen pairs to write; must hold `sphere.size / 3 * 2` values.
-     * @param facing optional per-vertex flags, set when the vertex faces the viewer. Open lines like
-     *   the graticule use them to stop at the horizon.
-     * @return how many vertices face the viewer, so a fully hidden outline can be skipped.
-     */
+    /** Projects a whole outline in one pass, writing screen coordinates into [screen]. */
     internal fun projectOutline(sphere: DoubleArray, screen: FloatArray, facing: BooleanArray? = null): Int {
         require(screen.size >= sphere.size / SPHERE_STRIDE * PAIR_STRIDE) {
             "screen holds ${screen.size} values, which is too few for ${sphere.size} sphere values"
@@ -137,7 +115,7 @@ public class GlobeProjection(
     }
 
     /** Converts a screen position back to a point on the globe, or `null` if it misses the globe. */
-    public fun unproject(screenX: Double, screenY: Double): GeoPoint? {
+    fun unproject(screenX: Double, screenY: Double): GeoPoint? {
         val planeX = (screenX - centerX) / scaledRadius
         val planeY = (centerY - screenY) / scaledRadius
         val distance = sqrt(planeX * planeX + planeY * planeY)

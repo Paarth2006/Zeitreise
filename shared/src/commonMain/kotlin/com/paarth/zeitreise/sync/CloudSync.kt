@@ -94,29 +94,17 @@ internal interface Account {
     /** Signs in to the account for [email], then syncs. */
     suspend fun signIn(email: String, password: String): AccountResult
 
-    /** Signs out. The progress stays on this device. */
+    /** Signs out. */
     suspend fun signOut()
 
-    /** Deletes the account and the progress saved in it, then signs out. The progress stays on this device. */
+    /** Deletes the account and the progress saved in it, then signs out. */
     suspend fun deleteAccount(): AccountResult
 
     /** Merges this device's progress with the cloud's, and saves the result in both places. */
     suspend fun sync(): AccountResult
 }
 
-/**
- * Keeps the user's progress in a Supabase table and in sync with this device.
- *
- * The device's own storage stays the source the app reads from, so everything works offline and
- * without an account. Syncing merges the two copies: stamps from both are kept, the best score
- * wins, and for the home country and the name the account wins, unless this device changed them
- * since the last sync. So signing in on a new device brings the account's progress over, adding
- * what the device collected before.
- *
- * @param api the Supabase project, or `null` when this build has none, which hides sync.
- * @param scope runs the syncs that changes start. It lives as long as the app.
- * @param dispatcher where storage is read and written, since the first read may hit the disk.
- */
+/** Keeps the user's progress in a Supabase table and in sync with this device. */
 internal class CloudSync(
     private val api: SupabaseApi?,
     private val settings: Settings,
@@ -202,7 +190,7 @@ internal class CloudSync(
         }
     }
 
-    /** Forgets the session on this device. The progress stays. */
+    /** Forgets the session on this device. */
     private suspend fun signedOut() {
         withContext(dispatcher) { settings.forgetSession() }
         _state.value = AccountState.SignedOut

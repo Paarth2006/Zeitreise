@@ -36,24 +36,15 @@ import zeitreise.shared.generated.resources.guide_key_typed
 /** Where to get a free Gemini key. */
 private const val GET_KEY_URL = "https://aistudio.google.com/apikey"
 
-/**
- * What the user can do with their Gemini key.
- *
- * @property save uses the typed key from now on.
- * @property remove forgets the typed key.
- */
+/** What the user can do with their Gemini key. */
 internal data class GuideKeyActions(val save: (String) -> Unit = {}, val remove: () -> Unit = {})
 
 /** The actions of [this] view model. */
 internal fun GuideKeyViewModel.actions(): GuideKeyActions = GuideKeyActions(save = ::save, remove = ::remove)
 
 /**
- * Which Gemini key the AI guide uses, and a field to paste one, so anyone can try the guide
- * without rebuilding the app, even on the website.
- *
- * @param source which key is in use.
- * @param actions what the field and buttons do.
- * @param modifier applied to the root element.
+ * Which Gemini key the AI guide uses, and a field to paste one, so anyone can try the guide without
+ * rebuilding the app, even on the website.
  */
 @Composable
 internal fun GuideKeySection(source: GeminiKeySource, actions: GuideKeyActions, modifier: Modifier = Modifier) {

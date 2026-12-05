@@ -71,7 +71,7 @@ private const val PIN_STAGGER = 0.08f
 /** Most of the drop that can be spent waiting, so even the last of many pins has time to land. */
 private const val MAX_TOTAL_STAGGER = 0.6f
 
-/** Minimum gap between two pin heads, in head radii. Closer pins are hidden until zoomed in. */
+/** Minimum gap between two pin heads, in head radii. */
 private const val PIN_SPACING = 2.4f
 
 /** Text size of the count of hidden pins. */
@@ -86,14 +86,7 @@ private const val BADGE_OFFSET = 0.4f
 /** Overshoot when a pin lands, for a small bounce. */
 private const val DROP_OVERSHOOT = 1.7f
 
-/**
- * A pin placed on screen.
- *
- * @property pin the place it marks.
- * @property index its position in the list of pins, used for the drop animation.
- * @property tip where its point touches the globe, in pixels.
- * @property hiddenPins the nearby pins hidden behind it until the user zooms in.
- */
+/** A pin placed on screen. */
 internal class PlacedPin(val pin: Pinned, val index: Int, val tip: Offset, val hiddenPins: List<Pinned> = emptyList()) {
     /** How many pins are hidden behind this one. */
     val hidden: Int get() = hiddenPins.size
@@ -102,21 +95,10 @@ internal class PlacedPin(val pin: Pinned, val index: Int, val tip: Offset, val h
     val group: List<Pinned> get() = listOf(pin) + hiddenPins
 }
 
-/**
- * How far the pins have dropped, and what writes the count on a pin that hides others.
- *
- * @property drop goes from 0 to 1 as the pins fall into place.
- */
+/** How far the pins have dropped, and what writes the count on a pin that hides others. */
 internal class PinDrop(val drop: Animatable<Float, AnimationVector1D>, val badges: TextMeasurer)
 
-/**
- * Works out which pins to show and where. Pins on the far side are skipped, and so is any pin that
- * would overlap one placed before it, so every visible pin is exactly one place. Each visible pin
- * counts the pins it hides, which show up once the user zooms in. [selected] is placed first so it
- * is never hidden.
- *
- * @param minGap the smallest allowed distance between two pins, in pixels.
- */
+/** Works out which pins to show and where. */
 internal fun placePins(
     pins: List<Pinned>,
     projection: GlobeProjection,
@@ -142,11 +124,7 @@ internal fun placePins(
     return placed.map { PlacedPin(it.pin, it.index, it.tip, hiddenPins = hidden[it].orEmpty()) }
 }
 
-/**
- * Draws the pins that [placePins] lets through. Pins drop in one by one as [pinDrop] goes from 0 to 1.
- *
- * @param selected the landmark whose card is open. Its pin is drawn bigger and on top.
- */
+/** Draws the pins that [placePins] lets through. */
 internal fun DrawScope.drawLandmarkPins(
     landmarks: List<Pinned>,
     projection: GlobeProjection,
@@ -189,10 +167,7 @@ private fun DrawScope.drawHiddenBadge(pin: PlacedPin, badges: TextMeasurer, scal
     drawText(text, topLeft = Offset(topLeft.x + (width - text.size.width) / 2, topLeft.y))
 }
 
-/**
- * The drawn pin closest to [position], or `null` if none is close enough. Only pins that are
- * actually drawn can be tapped.
- */
+/** The drawn pin closest to [position], or `null` if none is close enough. */
 internal fun pinAt(
     position: Offset,
     landmarks: List<Pinned>,
@@ -234,10 +209,7 @@ private fun DrawScope.drawLandmarkPin(pin: Pinned, tip: Offset, progress: Float,
     )
 }
 
-/**
- * Draws a pin with its point at [tip], raised by [fall] pixels while dropping. A [historic] pin is
- * gold with a column in its head; the others are red with a dot.
- */
+/** Draws a pin with its point at [tip], raised by [fall] pixels while dropping. */
 private fun DrawScope.drawPin(historic: Boolean, tip: Offset, radius: Float, fall: Float, alpha: Float) {
     val head = Offset(tip.x, tip.y - radius * PIN_HEAD_LIFT - fall)
     drawOval(

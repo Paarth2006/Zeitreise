@@ -53,7 +53,7 @@ internal class FakeSupabase {
     private var sessions = 0
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** A client for this server. Its requests run on [dispatcher], so virtual time in tests covers them. */
+    /** A client for this server. */
     fun api(dispatcher: CoroutineDispatcher): SupabaseApi {
         val client = HttpClient(MockEngine) {
             engine {

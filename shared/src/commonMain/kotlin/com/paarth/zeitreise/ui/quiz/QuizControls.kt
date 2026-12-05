@@ -143,14 +143,7 @@ private val PANEL_SPRING = spring(
     visibilityThreshold = IntOffset.VisibilityThreshold,
 )
 
-/**
- * Actions for the quiz panel.
- *
- * @property reveal skips the question and shows the answer.
- * @property next goes to the next question, or ends the round.
- * @property playAgain starts a new round.
- * @property stop leaves the quiz.
- */
+/** Actions for the quiz panel. */
 internal class QuizActions(
     val reveal: () -> Unit,
     val next: () -> Unit,
@@ -158,13 +151,7 @@ internal class QuizActions(
     val stop: () -> Unit,
 )
 
-/**
- * The quiz panel at the bottom of the screen. It shows the question, the result of each answer
- * and the final score.
- *
- * @param state the quiz state.
- * @param actions the panel actions.
- */
+/** The quiz panel at the bottom of the screen. */
 @Composable
 internal fun BoxScope.QuizControls(state: QuizState, actions: QuizActions) {
     // Keep showing the last question while the panel slides away.
@@ -207,8 +194,8 @@ private fun QuizPanel(state: QuizState, actions: QuizActions, modifier: Modifier
 }
 
 /**
- * Feedback when [round]'s question is answered: a haptic tap, firm for a right answer and a buzz for
- * a wrong one, and a flash that fades from 1 to 0 after a right answer.
+ * Feedback when [round]'s question is answered: a haptic tap, firm for a right answer and a buzz
+ * for a wrong one, and a flash that fades from 1 to 0 after a right answer.
  */
 @Composable
 private fun rememberAnswerFeedback(round: QuizRound?): Animatable<Float, AnimationVector1D> {
@@ -317,7 +304,7 @@ private fun StreakBadge(streak: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/** The answer result, announced by screen readers when it appears. A right answer pops in. */
+/** The answer result, announced by screen readers when it appears. */
 @Composable
 private fun Verdict(round: QuizRound) {
     val pop = remember { Animatable(if (round.isRight) VERDICT_POP_SCALE else 1f) }
@@ -349,7 +336,7 @@ private fun Verdict(round: QuizRound) {
     )
 }
 
-/** The result text, like "Right! That's Peru." or "Right! Lima is the capital of Peru." */
+/** The result text, like "Right! */
 @Composable
 private fun verdictText(round: QuizRound): String {
     val country = round.target.name

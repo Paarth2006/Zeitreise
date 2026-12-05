@@ -16,30 +16,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Velocity
 
-/**
- * The result of one press on the globe.
- *
- * @property travelled whether it moved far enough to be a drag or pinch instead of a tap.
- * @property velocity the finger's speed when it lifted, in pixels per second. Only one-finger drags
- *   get momentum, since pinches would fling the globe sideways.
- */
+/** The result of one press on the globe. */
 private data class PressOutcome(val travelled: Boolean, val velocity: Velocity)
 
-/**
- * Handles drag, pinch, mouse wheel and tap on the globe.
- *
- * It's one gesture loop instead of several detectors, so it can see when a drag ends (for the fling)
- * and treat a press that didn't move as a tap.
- *
- * @param onPressed the globe was grabbed, so automatic movement should stop.
- * @param onDragged the globe should turn by this many pixels.
- * @param onZoomed the globe should be magnified by this factor.
- * @param onScrolled the mouse wheel moved by this many notches.
- * @param onReleased a drag ended at this velocity, in pixels per second.
- * @param onTapped the globe was tapped at this position in the layout.
- * @param onHovered a mouse pointer moved to this position without pressing, or `null` when it left
- *   or pressed. Touch input never hovers.
- */
+/** Handles drag, pinch, mouse wheel and tap on the globe. */
 internal fun Modifier.globeGestures(
     onPressed: () -> Unit,
     onDragged: (Offset) -> Unit,
@@ -83,10 +63,7 @@ private fun PointerEvent.hoverPosition(): Offset? = changes.singleOrNull()
     ?.takeIf { type == PointerEventType.Move && it.type == PointerType.Mouse && !it.pressed }
     ?.position
 
-/**
- * Tracks one press until all fingers lift, reporting drags and pinches as they happen. Small
- * movements under the touch slop are ignored, so a slightly shaky tap still counts as a tap.
- */
+/** Tracks one press until all fingers lift, reporting drags and pinches as they happen. */
 private suspend fun AwaitPointerEventScope.trackPress(
     down: PointerInputChange,
     onDragged: (Offset) -> Unit,

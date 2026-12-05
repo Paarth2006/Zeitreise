@@ -20,14 +20,11 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.pow
 
-/**
- * Globe radius at zoom 1, as shares of the screen width and height. The smaller one wins, so the
- * globe nearly fills a phone's width and still leaves room above and below on a wide screen.
- */
+/** Globe radius at zoom 1, as shares of the screen width and height. */
 private const val RADIUS_WIDTH_FRACTION = 0.49f
 private const val RADIUS_HEIGHT_FRACTION = 0.39f
 
-/** Idle drift speed in degrees per second. A full turn takes four minutes. */
+/** Idle drift speed in degrees per second. */
 private const val IDLE_SPIN_DEGREES_PER_SECOND = 1.5
 
 /** Seconds without input before the idle drift starts. */
@@ -51,10 +48,7 @@ private const val SCROLL_ZOOM_SENSITIVITY = 0.12f
 /** The globe's default vertical position, in the middle of the screen. */
 private const val HALF = 0.5f
 
-/**
- * How far the whole globe sits above the middle of the screen, so it's centred between the
- * country-of-the-day button at the top and the taller dock at the bottom.
- */
+/** Globe sits a bit above the middle, so it's centred between the top chip and the dock. */
 private const val RESTING_LIFT = 0.03f
 
 /** How far a framed country is moved up, so the sheet doesn't cover it. */
@@ -69,17 +63,10 @@ private const val FLIGHT_SECONDS = 1.4f
 /** How much of the globe's radius a framed country fills, leaving room for the sheet. */
 private const val FRAME_FILL = 0.7
 
-/**
- * The globe's camera, inertia, idle drift and fly-to animations.
- *
- * @param start the point the globe faces at first, such as the user's home country.
- *
- * The camera is Compose state read only while drawing, so a camera change redraws the globe
- * without any recomposition.
- */
+/** The globe's camera, inertia, idle drift and fly-to animations. */
 internal class GlobeInteractionState(start: GeoPoint? = null) {
 
-    /** The current camera. It starts facing [start], or the default spot if there is none. */
+    /** The current camera. */
     var camera: GlobeCamera by mutableStateOf(
         start?.let { GlobeCamera().pointingAt(it, zoom = MIN_ZOOM) } ?: GlobeCamera(),
     )
@@ -88,13 +75,10 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
     /** Size of the drawing area, used to convert drag pixels into degrees. */
     var viewport: Size by mutableStateOf(Size.Zero)
 
-    /** How far the globe is moved up, as a share of the screen height. It's higher while a country is framed. */
+    /** How far the globe is moved up, as a share of the screen height. */
     private var lift by mutableFloatStateOf(RESTING_LIFT)
 
-    /**
-     * Whether a flight or fling is still moving the camera. It's Compose state, so the frame loop can
-     * wait for it instead of running every frame.
-     */
+    /** Whether a flight or fling is still moving the camera. */
     var isMoving: Boolean by mutableStateOf(false)
         private set
 
@@ -141,7 +125,7 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
         camera = camera.zoomedBy(factor.toDouble())
     }
 
-    /** Zooms in response to the mouse wheel. [scrollDelta] is in wheel notches. */
+    /** Zooms in response to the mouse wheel. */
     fun onScrolled(scrollDelta: Float) {
         onZoomed(exp(-scrollDelta * SCROLL_ZOOM_SENSITIVITY))
     }
@@ -153,12 +137,7 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
         isMoving = flingYaw != 0.0 || flingPitch != 0.0
     }
 
-    /**
-     * Advances inertia and idle drift by [seconds]. Called every frame, so it avoids allocations.
-     *
-     * @param idle whether the globe may drift. It doesn't while a country is selected, or the
-     *   country would drift out of view.
-     */
+    /** Advances inertia and idle drift by [seconds]. */
     fun advance(seconds: Float, idle: Boolean) {
         flight?.let { current ->
             camera = current.advance(seconds)
@@ -190,8 +169,8 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
     }
 
     /**
-     * Flies the camera to frame [region]: above the middle of the screen, out of the sheet's way, or
-     * below it if [lowered], out of the way of a card at the top.
+     * Flies the camera to frame [region]: above the middle of the screen, out of the sheet's way,
+     * or below it if [lowered], out of the way of a card at the top.
      */
     fun flyToFrame(region: GeoCap, lowered: Boolean = false) {
         onPressed()
@@ -222,10 +201,7 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
     }
 }
 
-/**
- * Spins the globe quickly backwards, against its usual drift, like a clock turned back. It's a
- * fling, so it slows down on its own and waits for any flight to finish first.
- */
+/** Spins the globe quickly backwards, against its usual drift, like a clock turned back. */
 internal fun GlobeInteractionState.rewind() {
     val degrees = degreesPerPixel(radius)
     if (degrees == 0.0) return
@@ -233,10 +209,7 @@ internal fun GlobeInteractionState.rewind() {
     onReleased(Velocity(x = (-REWIND_DEGREES_PER_SECOND / degrees).toFloat(), y = 0f))
 }
 
-/**
- * Degrees to turn per pixel of drag, for a globe of [radius] pixels. Since arc length is radius
- * times angle, the angle is the drag distance divided by the radius.
- */
+/** Degrees to turn per pixel of drag, for a globe of [radius] pixels. */
 private fun degreesPerPixel(radius: Float): Double = if (radius <= 0f) 0.0 else DEGREES_PER_HALF_TURN / PI / radius
 
 /** One eased fly-to animation from [from] to [to]. */

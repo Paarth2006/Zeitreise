@@ -39,11 +39,7 @@ private val CHEVRON_STROKE = 2.dp
 
 /**
  * A glass button showing today's country: its flag, a small "Country of the day" label above the
- * name, and a chevron. Tapping it opens the country.
- *
- * @param country the country of the day.
- * @param onOpen called with [country] when the chip is tapped.
- * @param modifier applied to the root element.
+ * name, and a chevron.
  */
 @Composable
 internal fun CountryOfTheDayChip(country: Country, onOpen: (Country) -> Unit, modifier: Modifier = Modifier) {

@@ -13,12 +13,12 @@ import com.paarth.zeitreise.globe.GeoPoint
  * @property labelPoint where its name is drawn.
  * @property outlines its landmasses, largest first.
  */
-public class Subdivision internal constructor(
+internal class Subdivision internal constructor(
     override val name: String,
-    public val kind: String,
-    public val isoCode: String?,
-    public val wikidataId: String?,
-    public val labelPoint: GeoPoint,
+    val kind: String,
+    val isoCode: String?,
+    val wikidataId: String?,
+    val labelPoint: GeoPoint,
     override val outlines: List<CountryOutline>,
 ) : Territory {
     init {
@@ -26,7 +26,7 @@ public class Subdivision internal constructor(
     }
 
     /** The region the camera frames when the state is selected. */
-    public val focus: GeoCap by lazy { outlines.mainlandFocus() }
+    val focus: GeoCap by lazy { outlines.mainlandFocus() }
 
     override fun toString(): String = "Subdivision($name)"
 }

@@ -4,12 +4,12 @@ import com.paarth.zeitreise.domain.Country
 import com.paarth.zeitreise.domain.Subdivision
 
 /** The state of the globe screen. */
-public sealed interface GlobeUiState {
+internal sealed interface GlobeUiState {
     /** The outlines are still loading. */
-    public data object Loading : GlobeUiState
+    data object Loading : GlobeUiState
 
     /** The outlines couldn't be loaded. */
-    public data class Failed(val message: String) : GlobeUiState
+    data class Failed(val message: String) : GlobeUiState
 
     /**
      * The globe is ready to draw.
@@ -21,7 +21,7 @@ public sealed interface GlobeUiState {
      * @property countryOfTheDay today's country.
      * @property home the user's home country, if they gave one. The globe starts facing it.
      */
-    public data class Ready(
+    data class Ready(
         val countries: List<Country>,
         val selected: Country? = null,
         val subdivisions: List<Subdivision> = emptyList(),

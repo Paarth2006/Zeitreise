@@ -10,12 +10,7 @@ internal const val GEOMETRY_POLYGON = "Polygon"
 /** GeoJSON type name for a group of polygons. */
 internal const val GEOMETRY_MULTI_POLYGON = "MultiPolygon"
 
-/**
- * A GeoJSON `FeatureCollection`, like `countries.json` and the files under `states/`.
- * Only the fields the app needs are declared.
- *
- * @param P the properties each feature carries.
- */
+/** A GeoJSON `FeatureCollection`, like `countries.json` and the files under `states/`. */
 @Serializable
 internal data class GeoJsonFeatureCollection<P>(val features: List<GeoJsonFeature<P>> = emptyList())
 
@@ -43,18 +38,13 @@ internal data class GeoJsonSubdivisionProperties(
     val labelLongitude: Double,
 )
 
-/** Properties of a historical map feature. A feature without a name is unclaimed land. */
+/** Properties of a historical map feature. */
 @Serializable
 internal data class GeoJsonRealmProperties(
     @SerialName("NAME") val name: String? = null,
     @SerialName("PARTOF") val partOf: String? = null,
 )
 
-/**
- * A GeoJSON geometry.
- *
- * `coordinates` stays a raw [JsonArray] because `Polygon` and `MultiPolygon` nest differently.
- * [GeoJsonParser] flattens it.
- */
+/** A GeoJSON geometry. */
 @Serializable
 internal data class GeoJsonGeometry(val type: String, val coordinates: JsonArray)

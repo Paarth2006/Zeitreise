@@ -36,9 +36,8 @@ private val TAG_BACKGROUND = Color(0xFF0B1426).copy(alpha = 0.82f)
 private val TAG_TEXT = Color(0xFFF2F5FA)
 
 /**
- * The country under a mouse pointer on a desktop or tablet, so the globe answers before a click:
- * it lights up and shows its name beside the pointer. Touch screens have no hover, so they never
- * see it.
+ * The country under a mouse pointer on a desktop or tablet, so the globe answers before a click: it
+ * lights up and shows its name beside the pointer.
  */
 @Stable
 internal class GlobeHover(private val measurer: TextMeasurer, private val style: TextStyle) {
@@ -82,10 +81,7 @@ internal class GlobeHover(private val measurer: TextMeasurer, private val style:
     }
 }
 
-/**
- * Remembers the hover state, and returns it with the handler for pointer moves. The handler finds
- * the country under the pointer in [countries], and only while [enabled].
- */
+/** Remembers the hover state, and returns it with the handler for pointer moves. */
 @Composable
 internal fun rememberGlobeHover(
     state: GlobeInteractionState,

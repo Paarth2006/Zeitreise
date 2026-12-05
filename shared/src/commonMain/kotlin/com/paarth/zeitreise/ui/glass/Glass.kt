@@ -93,18 +93,13 @@ internal fun DarkGlass(content: @Composable () -> Unit) {
     }
 }
 
-/** The Haze state the glass blurs (the globe). `null` outside the globe screen, which uses a solid fill. */
+/** The Haze state the glass blurs (the globe). */
 internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
 
 /** A capsule shape for buttons and search fields. */
 internal val CapsuleShape = RoundedCornerShape(percent = 50)
 
-/**
- * A glass panel holding [content], with black text.
- *
- * @param shape the panel's shape.
- * @param modifier applied to the root element.
- */
+/** A glass panel holding [content], with black text. */
 @Composable
 internal fun GlassPanel(
     shape: RoundedCornerShape,
@@ -129,16 +124,7 @@ internal fun GlassPanel(
     }
 }
 
-/**
- * A glass button that shrinks and brightens when pressed.
- *
- * @param onClick called when the button is tapped.
- * @param modifier applied to the root element.
- * @param prominent whether it's the main action: tinted with the accent colour with white text.
- *   Otherwise it's clear glass with accent-coloured text.
- * @param shape the button's shape: a capsule for text or a circle for an icon.
- * @param contentPadding padding around the content.
- */
+/** A glass button that shrinks and brightens when pressed. */
 @Composable
 internal fun GlassButton(
     onClick: () -> Unit,

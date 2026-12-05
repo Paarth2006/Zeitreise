@@ -89,7 +89,7 @@ private val HIGHLIGHT_COLOR = Color.White.copy(alpha = 0.14f)
 /** Each ring is drawn this much wider than the gap to the next, so neighbours overlap without stripes. */
 private const val ATMOSPHERE_RING_OVERLAP = 1.6f
 
-/** Size of the faintest stars in pixels. Each brighter group is [STAR_SIZE_STEP] bigger. */
+/** Size of the faintest stars in pixels. */
 private const val STAR_BASE_SIZE = 1.6f
 
 /** Size increase for each brighter group of stars, in pixels. */
@@ -127,26 +127,7 @@ private const val PIN_DROP_MILLIS = 1_100
 
 private const val NANOS_PER_SECOND = 1_000_000_000.0
 
-/**
- * The interactive globe.
- *
- * Drag to turn it, pinch or scroll to zoom and tap to select a country. Selecting a country flies
- * the camera to it and shows its states. Outline buffers are allocated once, so drawing a frame
- * doesn't allocate.
- *
- * @param content the countries, the selection and the selected country's states.
- * @param onSelectCountry called with the country that was tapped, or `null` for the ocean.
- * @param onSelectSubdivision called with the tapped state, or `null` if no state was hit.
- * @param modifier applied to the root element.
- * @param pins the pins to show. They drop in one by one when the list changes.
- * @param openPin the pin whose card is open, drawn bigger.
- * @param onSelectPin called with the tapped pin. Pins take priority over the land below them.
- * @param past the historical map to draw in Time Travel.
- * @param onSelectRealm called with the realm of [past] that was tapped, or `null` for the ocean.
- * @param quiz what the quiz highlights, while a quiz is running.
- * @param onTurned called when the user finishes a drag or pinch.
- * @param showcase what the globe acts out for the tour card on screen, if any.
- */
+/** The interactive globe. */
 @Composable
 internal fun GlobeView(
     content: GlobeUiState.Ready,
@@ -225,18 +206,12 @@ internal fun GlobeView(
     }
 }
 
-/**
- * A historical map to draw instead of today's countries.
- *
- * @property map the map, or `null` while it's downloading.
- * @property selected the selected realm.
- */
+/** A historical map to draw instead of today's countries. */
 internal data class PastGlobe(val map: HistoricalMap?, val selected: Realm?)
 
 /**
  * What the camera should frame: the selected realm, the quiz answer (together with a wrong guess),
- * the places pinned for the selection, or the selected country or state. Pins are framed together,
- * so they spread out instead of bunching up in one spot.
+ * the places pinned for the selection, or the selected country or state.
  */
 private fun cameraFocus(selected: Territory?, past: PastGlobe?, quiz: QuizGlobe?, pins: List<Pinned>): GeoCap? = when {
     // The quiz comes first, since a question about the past shows an old map too.
@@ -279,12 +254,7 @@ private val Territory.frame: GeoCap
 
 /** What the globe acts out while a tour card explains a feature. */
 internal sealed interface GlobeShowcase {
-    /**
-     * Flies to [country] and highlights it, as if it was opened.
-     *
-     * @property asQuizAnswer highlights it as a right quiz answer instead.
-     * @property lowered frames it in the lower half of the screen, for a card at the top.
-     */
+    /** Flies to [country] and highlights it, as if it was opened. */
     data class Highlight(val country: Country, val asQuizAnswer: Boolean = false, val lowered: Boolean = false) :
         GlobeShowcase
 
@@ -295,19 +265,10 @@ internal sealed interface GlobeShowcase {
     data class Homecoming(val home: Country) : GlobeShowcase
 }
 
-/**
- * What the quiz highlights on the globe.
- *
- * @property answer the correct country or realm (green) once answered, `null` while still guessing.
- * @property wrongGuess the wrongly tapped country or realm (red), if any.
- */
+/** What the quiz highlights on the globe. */
 internal data class QuizGlobe(val answer: Territory? = null, val wrongGuess: Territory? = null)
 
-/**
- * Moves the camera automatically: flies to [focus] when it changes and runs inertia, flights and
- * the idle drift. When nothing moves, the loop waits instead of running every frame, which saves
- * battery. It also acts out the tour's [showcase].
- */
+/** Moves the camera automatically: flies to [focus] when it changes and runs inertia, flights and the idle drift. */
 @Composable
 private fun CameraDriver(state: GlobeInteractionState, focus: GeoCap?, drifting: Boolean, showcase: GlobeShowcase?) {
     val lowered = (showcase as? GlobeShowcase.Highlight)?.lowered == true
@@ -404,11 +365,7 @@ private class TapTargets(
     val openPin: Pinned?,
     val callbacks: TapCallbacks,
 ) {
-    /**
-     * Decides what a tap at [position] selects. Pins come first: a pin that hides others zooms in on
-     * them, until the camera can't zoom any closer. In Time Travel it's a realm, otherwise a state,
-     * then the selected country, then any other country. The ocean clears it.
-     */
+    /** Decides what a tap at [position] selects. */
     fun route(position: Offset, projection: GlobeProjection, density: Density) {
         val point = projection.unproject(position.x.toDouble(), position.y.toDouble())
         val tapped = pinAt(position, pins, projection, openPin, density)
@@ -430,7 +387,7 @@ private class TapTargets(
     }
 }
 
-/** The tap handler. It's created once but always uses the latest [targets]. */
+/** The tap handler. */
 @Composable
 private fun rememberTapRouter(targets: TapTargets): (Offset, GlobeProjection) -> Unit {
     val density = LocalDensity.current
@@ -472,13 +429,7 @@ private fun DrawScope.drawGraticule(graticule: GraticuleGeometry, projection: Gl
     drawPath(path = graticule.path, color = palette.graticule, style = Stroke(width = GRATICULE_WIDTH))
 }
 
-/**
- * Which countries are highlighted and how.
- *
- * @property selected the selected country, gold until its states have loaded.
- * @property statesShown whether its states are visible.
- * @property quiz the quiz answer (green) and wrong guess (red).
- */
+/** Which countries are highlighted and how. */
 private class CountryHighlight(val selected: Country?, val statesShown: Boolean, val quiz: QuizGlobe?) {
     fun isMarked(country: TerritoryGeometry): Boolean = country.territory.let {
         it === selected || it === quiz?.answer || it === quiz?.wrongGuess
@@ -535,8 +486,7 @@ private fun DrawScope.drawSubdivisions(
 
 /**
  * Light from the top left: a soft highlight where the sun sits and a shadow deepening towards the
- * far edge, so the globe reads as a ball rather than a flat disc. Then the atmosphere glow, drawn
- * as fading rings so its colours don't need a new brush whenever the radius changes.
+ * far edge, so the globe reads as a ball rather than a flat disc.
  */
 private fun DrawScope.drawLight(projection: GlobeProjection, palette: GlobePalette) {
     val center = projection.screenCenter()

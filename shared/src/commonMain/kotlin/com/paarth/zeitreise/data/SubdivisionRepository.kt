@@ -19,24 +19,19 @@ import zeitreise.shared.generated.resources.Res
 private const val INDEX_PATH = "files/states/index.json"
 
 /** Loads the states and provinces of a country. */
-public interface SubdivisionRepository {
+internal interface SubdivisionRepository {
     /** Reads the states and provinces of [country], largest first, or an empty list if it has none. */
-    public suspend fun loadSubdivisions(country: Country): List<Subdivision>
+    suspend fun loadSubdivisions(country: Country): List<Subdivision>
 
     /** Reads every state's name and country for search, without loading outlines. */
-    public suspend fun loadNames(): List<SubdivisionName>
+    suspend fun loadNames(): List<SubdivisionName>
 }
 
 /** One entry of the bundled state index. */
 @Serializable
 private data class SubdivisionIndexEntry(val name: String, val country: String)
 
-/**
- * Reads the bundled state files. There is one file per country (by ISO code), so only the opened
- * country is parsed.
- *
- * @param dispatcher where the parsing runs, off the main thread.
- */
+/** Reads the bundled state files. */
 internal class BundledSubdivisionRepository(
     private val dispatcher: CoroutineDispatcher,
     private val parser: GeoJsonParser = GeoJsonParser(),

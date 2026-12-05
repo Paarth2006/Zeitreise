@@ -43,8 +43,8 @@ import kotlin.math.roundToInt
 private const val SCRIM_ALPHA = 0.6f
 
 /**
- * A lighter dimming for stops that act something out on the globe, so the highlighted country
- * keeps its colour instead of turning muddy under the scrim.
+ * A lighter dimming for stops that act something out on the globe, so the highlighted country keeps
+ * its colour instead of turning muddy under the scrim.
  */
 private const val GLOBE_SCRIM_ALPHA = 0.25f
 
@@ -78,13 +78,7 @@ private val CARD_MAX_WIDTH = 360.dp
 
 /**
  * The guided tour: dims the screen except for the control being explained, and shows the tour card
- * next to it with an arrow pointing at it. It also blocks taps, so nothing opens over the tour.
- *
- * @param step the current tour step.
- * @param targets where the controls are on screen.
- * @param onNext called when the user taps Next.
- * @param onSkip called when the user taps Skip tour.
- * @param modifier applied to the root element.
+ * next to it with an arrow pointing at it.
  */
 @Composable
 internal fun TourOverlay(
@@ -117,10 +111,7 @@ internal fun TourOverlay(
     }
 }
 
-/**
- * Dims the screen with [scrim] except for a rounded [hole], which gets a pulsing ring. With no hole
- * it dims everything.
- */
+/** Dims the screen with [scrim] except for a rounded [hole], which gets a pulsing ring. */
 @Composable
 private fun Spotlight(hole: Rect?, corner: Float, scrim: Color) {
     val pulse = rememberInfiniteTransition()
@@ -149,7 +140,7 @@ private fun Spotlight(hole: Rect?, corner: Float, scrim: Color) {
 
 /**
  * Places [card] next to [hole]: below it if the hole is in the top half of the screen, otherwise
- * above it, with an arrow pointing at it. With no hole the card is centred.
+ * above it, with an arrow pointing at it.
  */
 @Composable
 private fun AnchoredCard(hole: Rect?, card: @Composable () -> Unit) {
@@ -194,7 +185,7 @@ private fun AnchoredCard(hole: Rect?, card: @Composable () -> Unit) {
     }
 }
 
-/** A small triangle pointing up. It's turned around when the card is above the control. */
+/** A small triangle pointing up. */
 @Composable
 private fun Arrow() {
     Canvas(modifier = Modifier) {

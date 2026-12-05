@@ -82,15 +82,7 @@ private const val CHIP_TINT_ALPHA = 0.12f
 private val GLYPH_SIZE = 18.dp
 private val LOADING_INDICATOR_STROKE = 2.dp
 
-/**
- * The Explore part of the country sheet: the Explore button, the loading state, and how many places
- * were pinned.
- *
- * @param state the Explore state for this country or state.
- * @param onExplore called when the user taps Explore or Try again.
- * @param modifier applied to the root element.
- * @param onOpenPlace called with a place when its name is tapped, to open its card.
- */
+/** The Explore part of the country sheet: the Explore button, the loading state, and how many places were pinned. */
 @Composable
 internal fun ExplorePanel(
     state: ExploreState,
@@ -165,7 +157,7 @@ private fun FoundPlaces(places: PlacesToVisit, onOpenPlace: (Landmark) -> Unit, 
     }
 }
 
-/** The places found, as a row of names that scrolls sideways. Tapping one opens its card. */
+/** The places found, as a row of names that scrolls sideways. */
 @Composable
 private fun PlaceChips(landmarks: List<Landmark>, onOpen: (Landmark) -> Unit, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary

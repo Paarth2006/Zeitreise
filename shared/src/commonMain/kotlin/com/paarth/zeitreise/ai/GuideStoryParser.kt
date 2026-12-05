@@ -16,11 +16,7 @@ private val LENIENT_JSON = Json {
     isLenient = true
 }
 
-/**
- * Reads the story from the model's reply, dropping empty facts.
- *
- * @return the story, or `null` if the reply has no usable fact.
- */
+/** Reads the story from the model's reply, dropping empty facts. */
 internal fun parseGuideStory(reply: String): GuideStory? {
     val story = decodeReply(reply, GuideStory.serializer())
     val facts = story?.facts.orEmpty()
@@ -37,14 +33,7 @@ internal fun parseGuideStory(reply: String): GuideStory? {
     }
 }
 
-/**
- * Decodes the outermost JSON object in [reply].
- *
- * Models sometimes wrap JSON in a code block or add extra text, so anything outside the outer braces
- * is ignored.
- *
- * @return the decoded value, or `null` if there is no matching JSON object.
- */
+/** Decodes the outermost JSON object in [reply]. */
 internal fun <T> decodeReply(reply: String, deserializer: DeserializationStrategy<T>): T? {
     val start = reply.indexOf('{')
     val end = reply.lastIndexOf('}')

@@ -41,13 +41,7 @@ private val JSON = Json {
     encodeDefaults = false
 }
 
-/**
- * A country's capitals and flag as the app bundles them.
- *
- * @property wikidataId the country's Wikidata item, which ties these facts to its outline.
- * @property capitals the country's capitals today, most often one; Bolivia and South Africa have more.
- * @property flag the address of a picture of the country's flag on Wikimedia Commons.
- */
+/** A country's capitals and flag as the app bundles them. */
 @Serializable
 private data class CountryFacts(
     val wikidataId: String,
@@ -57,8 +51,7 @@ private data class CountryFacts(
 
 /**
  * Writes `country_facts.json`: each country's capitals and the address of its flag, from Wikidata,
- * which is public domain (CC0) and may be bundled. The flags themselves stay on Wikimedia Commons
- * and are downloaded while the app runs.
+ * which is public domain (CC0) and may be bundled.
  */
 internal fun generateCountryFacts(resources: Path) {
     val ids = Json.parseToJsonElement(resources.resolve("countries.json").readText())
@@ -111,8 +104,8 @@ private fun wikidata(ids: List<String>, props: String): Map<String, JsonObject> 
 }
 
 /**
- * The values of [property] that hold today: its preferred statements if it has any, else its
- * normal ones, leaving out any that have ended.
+ * The values of [property] that hold today: its preferred statements if it has any, else its normal
+ * ones, leaving out any that have ended.
  */
 private fun JsonObject.currentValues(property: String): List<String> {
     val current = (this[property] as? JsonArray).orEmpty()
@@ -131,10 +124,7 @@ private val JsonObject.value: String?
         return (value as? JsonObject)?.text("id") ?: value.jsonPrimitive.content
     }
 
-/**
- * The address of a [FLAG_WIDTH]-pixel picture of the Commons file [name]. Commons files sit in
- * folders named after the start of the MD5 hash of their name, and drawings are served as PNGs.
- */
+/** The address of a [FLAG_WIDTH]-pixel picture of the Commons file [name]. */
 internal fun flagAddress(name: String): String {
     val file = name.replace(' ', '_')
     val hash = MessageDigest.getInstance("MD5").digest(file.toByteArray()).joinToString("") { "%02x".format(it) }

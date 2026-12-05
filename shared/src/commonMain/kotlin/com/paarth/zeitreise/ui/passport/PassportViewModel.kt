@@ -17,15 +17,16 @@ import kotlinx.coroutines.launch
 internal const val MAX_HOLDER_LENGTH = 30
 
 /** Loads the passport when it's opened, and saves the name the user writes in it. */
-public class PassportViewModel(private val passport: Passport, private val countries: CountryRepository) : ViewModel() {
+internal class PassportViewModel(private val passport: Passport, private val countries: CountryRepository) :
+    ViewModel() {
 
     private val _book = MutableStateFlow<PassportBook?>(null)
 
     /** The passport while open (reloaded each time), or `null` when closed. */
-    public val book: StateFlow<PassportBook?> = _book.asStateFlow()
+    val book: StateFlow<PassportBook?> = _book.asStateFlow()
 
     /** Opens the passport. */
-    public fun open() {
+    fun open() {
         viewModelScope.launch {
             _book.value = passportBook(
                 countries = countries.loadCountries(),
@@ -37,7 +38,7 @@ public class PassportViewModel(private val passport: Passport, private val count
     }
 
     /** Writes [name] in the passport as the user types it. It's trimmed when saved. */
-    public fun rename(name: String) {
+    fun rename(name: String) {
         val kept = name.take(MAX_HOLDER_LENGTH)
         // The text shown keeps the user's spaces while they type, so a space before a surname isn't lost.
         _book.update { it?.copy(holder = kept) }
@@ -45,7 +46,7 @@ public class PassportViewModel(private val passport: Passport, private val count
     }
 
     /** Makes [country] the user's home country, stamps it if needed, and shows the updated passport. */
-    public fun changeHome(country: Country) {
+    fun changeHome(country: Country) {
         viewModelScope.launch {
             passport.setHome(country)
             if (_book.value != null) open()
@@ -53,7 +54,7 @@ public class PassportViewModel(private val passport: Passport, private val count
     }
 
     /** Closes the passport. */
-    public fun close() {
+    fun close() {
         _book.value = null
     }
 }

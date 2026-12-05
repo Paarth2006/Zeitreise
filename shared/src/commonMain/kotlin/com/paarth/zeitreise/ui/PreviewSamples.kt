@@ -8,7 +8,7 @@ import com.paarth.zeitreise.globe.GeoPoint
 
 /** Sample data for `@Preview`s, since the preview renderer can't load the bundled outlines. */
 internal object PreviewSamples {
-    /** India as a simple square. Previews only need the name and continent. */
+    /** India as a simple square. */
     val india: Country = Country(
         name = "India",
         isoA2 = "IN",

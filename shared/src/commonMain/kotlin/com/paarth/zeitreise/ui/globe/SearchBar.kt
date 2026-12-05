@@ -121,21 +121,7 @@ private const val INSET_ALPHA = 0.1f
 /** Opacity of the dividers between results. */
 private const val DIVIDER_ALPHA = 0.12f
 
-/**
- * The search bar at the bottom of the screen. It searches countries and states while typing and
- * shows results in a card above it. The query and results are hoisted to the view model.
- *
- * @param query the text in the field.
- * @param results the places matching [query], best first.
- * @param onQueryChange called with the new text as the user types.
- * @param onChoose called when the user picks a result.
- * @param onSubmit called when the user presses Search on the keyboard.
- * @param modifier applied to the root element.
- * @param placeholder the hint shown while the field is empty.
- * @param fieldModifier applied to the field and its Cancel button, without the results or [dockTop].
- * @param dockTop content shown above the field inside one glass dock, such as the toolbar, or `null`
- *   for the field on its own.
- */
+/** The search bar at the bottom of the screen. */
 @Composable
 internal fun SearchBar(
     query: String,
@@ -198,10 +184,7 @@ internal fun SearchBar(
     }
 }
 
-/**
- * The search field with a Cancel button beside it while it has focus. On its own the field is a
- * glass capsule; inside the dock ([framed] is `false`) it's a soft inset in the dock's glass.
- */
+/** The search field with a Cancel button beside it while it has focus. */
 @Composable
 private fun SearchRow(
     query: String,

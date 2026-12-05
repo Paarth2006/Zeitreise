@@ -70,14 +70,9 @@ private const val DEMO_PLACES = "files/guide/places.json"
 /** Path of the bundled historic landmarks. */
 private const val HISTORIC_LANDMARKS = "files/history/landmarks.json"
 
-/**
- * The Koin module shared by all platforms.
- *
- * Dispatchers are injected so tests can replace them. The AI guide is only created when an API key
- * was set at build time; otherwise the app uses the demo guide and Wikipedia.
- */
+/** The Koin module shared by all platforms. */
 @OptIn(ExperimentalResourceApi::class)
-public val sharedModule: Module = module {
+internal val sharedModule: Module = module {
     single<CoroutineDispatcher> { Dispatchers.Default }
     single<Settings> { Settings() }
     // Ktor picks the engine for each platform: OkHttp, Darwin or the browser's fetch.

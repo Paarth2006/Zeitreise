@@ -18,12 +18,7 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.writeText
 
-/**
- * Natural Earth 1:10m admin-1 states and provinces. Public domain, like the countries.
- *
- * The 1:10m scale is the only one that covers every country's states; it is simplified per
- * country below, so the bundled files stay small.
- */
+/** Natural Earth 1:10m admin-1 states and provinces. */
 private const val SOURCE_URL =
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/" +
         "ne_10m_admin_1_states_provinces.geojson"
@@ -37,11 +32,7 @@ private const val OUTPUT_DIRECTORY = "states"
  */
 private const val INDEX_FILE = "index.json"
 
-/**
- * Share of a country's north-south extent that a dropped vertex may stray from its neighbours'
- * line. Latitude rather than longitude, because a country crossing the antimeridian, such as the
- * United States with the Aleutians, would otherwise look 360 degrees wide.
- */
+/** Share of a country's north-south extent that a dropped vertex may stray from its neighbours' line. */
 private const val TOLERANCE_PER_DEGREE_OF_LATITUDE = 0.002
 
 /** Finest and coarsest simplification tolerances, in degrees. */
@@ -62,10 +53,6 @@ private val JSON = Json { prettyPrint = false }
 /**
  * Downloads the Natural Earth states and provinces and writes one GeoJSON file per country, named
  * after its ISO 3166-1 alpha-2 code, so the app loads only the country the user opens.
- *
- * Each state keeps its English name, its type ("State", "Province", ...), its ISO 3166-2 code, its
- * Wikidata ID, which later resolves its exact Wikipedia article, and the point Natural Earth
- * places its label at.
  */
 internal fun generateStates(resources: Path) {
     println("  Downloading $SOURCE_URL (about 40 MB)")

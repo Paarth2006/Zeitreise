@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  * The globe screen's view model. It handles loading, selection, search and stories, and stamps
  * every opened country in the [passport], which also keeps the user's home country.
  */
-public class GlobeViewModel(
+internal class GlobeViewModel(
     private val countries: CountryRepository,
     private val subdivisions: SubdivisionRepository,
     private val passport: Passport,
@@ -44,27 +44,27 @@ public class GlobeViewModel(
     private val _uiState = MutableStateFlow<GlobeUiState>(GlobeUiState.Loading)
 
     /** The current state of the globe screen. */
-    public val uiState: StateFlow<GlobeUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<GlobeUiState> = _uiState.asStateFlow()
 
     private val _searchResults = MutableStateFlow<List<SearchResult>>(emptyList())
 
     /** Results of the latest search, best first. Empty if nothing is being searched. */
-    public val searchResults: StateFlow<List<SearchResult>> = _searchResults.asStateFlow()
+    val searchResults: StateFlow<List<SearchResult>> = _searchResults.asStateFlow()
 
     private val _story = MutableStateFlow<StoryState>(StoryState.Idle)
 
     /** The story for the selected state, or for the selected country if no state is selected. */
-    public val story: StateFlow<StoryState> = _story.asStateFlow()
+    val story: StateFlow<StoryState> = _story.asStateFlow()
 
     private val _newStamp = MutableStateFlow<Country?>(null)
 
     /** The selected country, if it was just stamped for the first time. */
-    public val newStamp: StateFlow<Country?> = _newStamp.asStateFlow()
+    val newStamp: StateFlow<Country?> = _newStamp.asStateFlow()
 
     private val _stampCount = MutableStateFlow(0)
 
     /** How many countries are stamped in the passport, for the badge on the Passport button. */
-    public val stampCount: StateFlow<Int> = _stampCount.asStateFlow()
+    val stampCount: StateFlow<Int> = _stampCount.asStateFlow()
 
     /** Reads the number of stamps again after one may have been added. */
     private val recountStamps: suspend () -> Unit = { _stampCount.value = passport.stamps().size }
@@ -86,19 +86,19 @@ public class GlobeViewModel(
     }
 
     /** Shows the next fact, wrapping around after the last. */
-    public fun nextFact() {
+    fun nextFact() {
         _story.update { state ->
             if (state is StoryState.Ready) storyTeller.nextFact(state) else state
         }
     }
 
     /** Retries loading the story. */
-    public fun retryStory() {
+    fun retryStory() {
         storyRetries.update { it + 1 }
     }
 
     /** Saves [country] as the user's home country and stamps it in the passport, as their first stamp. */
-    public fun chooseHome(country: Country) {
+    fun chooseHome(country: Country) {
         updateReady { it.copy(home = country) }
         viewModelScope.launch {
             passport.setHome(country)
@@ -107,7 +107,7 @@ public class GlobeViewModel(
     }
 
     /** Searches for [query]. A blank query clears the results. */
-    public fun search(query: String) {
+    fun search(query: String) {
         searchJob?.cancel()
         val ready = _uiState.value as? GlobeUiState.Ready
         if (query.isBlank() || ready == null) {
@@ -120,7 +120,7 @@ public class GlobeViewModel(
     }
 
     /** Opens the best match for [query] when the user presses Search instead of picking a result. */
-    public fun submitSearch(query: String) {
+    fun submitSearch(query: String) {
         val ready = _uiState.value as? GlobeUiState.Ready ?: return
         if (query.isBlank()) return
         searchJob?.cancel()
@@ -130,7 +130,7 @@ public class GlobeViewModel(
     }
 
     /** Opens the picked search result and clears the results. */
-    public fun choose(result: SearchResult) {
+    fun choose(result: SearchResult) {
         searchJob?.cancel()
         _searchResults.value = emptyList()
         when (result) {
@@ -140,7 +140,7 @@ public class GlobeViewModel(
     }
 
     /** Selects a state of the selected country, or clears it if `null`. */
-    public fun selectSubdivision(subdivision: Subdivision?) {
+    fun selectSubdivision(subdivision: Subdivision?) {
         updateReady { it.copy(selectedSubdivision = subdivision) }
     }
 
@@ -148,7 +148,7 @@ public class GlobeViewModel(
      * Selects [country] (or clears the selection if `null`) and loads its states. Search passes
      * [subdivisionName] to select one of those states once they're loaded.
      */
-    public fun select(country: Country?, subdivisionName: String? = null) {
+    fun select(country: Country?, subdivisionName: String? = null) {
         subdivisionLoad?.cancel()
         updateReady { it.copy(selected = country, subdivisions = emptyList(), selectedSubdivision = null) }
         _newStamp.value = null

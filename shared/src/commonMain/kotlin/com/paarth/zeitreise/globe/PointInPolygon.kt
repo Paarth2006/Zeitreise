@@ -1,17 +1,6 @@
 package com.paarth.zeitreise.globe
 
-/**
- * Whether [point] falls inside the ring described by [vertices].
- *
- * Uses even-odd ray casting in longitude-latitude space: a ray goes east from the point and the
- * edges it crosses are counted. Working in degrees instead of screen pixels means the result does
- * not depend on the camera.
- *
- * The ring is treated as closed. Rings crossing the antimeridian have to be split first, which the
- * bundled Natural Earth outlines already are.
- *
- * @param vertices packed `longitude, latitude` pairs.
- */
+/** Whether [point] falls inside the ring described by [vertices]. */
 internal fun isPointInRing(point: GeoPoint, vertices: DoubleArray): Boolean {
     require(vertices.size % PAIR_STRIDE == 0) {
         "A ring needs an even number of values, but got ${vertices.size}"

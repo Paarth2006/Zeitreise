@@ -20,17 +20,17 @@ import kotlinx.coroutines.launch
  * Finds places to visit and holds the open place card. Each state remembers its country or state,
  * so going back to it shows the same pins without another request.
  */
-public class ExploreViewModel(private val explore: ExploreRepository) : ViewModel() {
+internal class ExploreViewModel(private val explore: ExploreRepository) : ViewModel() {
 
     private val _state = MutableStateFlow<ExploreState>(ExploreState.Idle)
 
     /** The places for the last explored country or state. */
-    public val state: StateFlow<ExploreState> = _state.asStateFlow()
+    val state: StateFlow<ExploreState> = _state.asStateFlow()
 
     private val _openCard = MutableStateFlow<LandmarkCard?>(null)
 
     /** The open place card, or `null`. */
-    public val openCard: StateFlow<LandmarkCard?> = _openCard.asStateFlow()
+    val openCard: StateFlow<LandmarkCard?> = _openCard.asStateFlow()
 
     private var exploreJob: Job? = null
     private var factsJob: Job? = null
@@ -39,7 +39,7 @@ public class ExploreViewModel(private val explore: ExploreRepository) : ViewMode
      * Finds places in [subdivision], or in the whole [country] if it's `null`, unless they are
      * already loaded or loading.
      */
-    public fun explore(country: Country, subdivision: Subdivision? = null) {
+    fun explore(country: Country, subdivision: Subdivision? = null) {
         val area: Territory = subdivision ?: country
         val current = _state.value
         val alreadyHere = (current is ExploreState.Loading && current.area == area) ||
@@ -60,7 +60,7 @@ public class ExploreViewModel(private val explore: ExploreRepository) : ViewMode
     }
 
     /** Opens the card for [landmark] and loads some facts. */
-    public fun open(landmark: Landmark) {
+    fun open(landmark: Landmark) {
         factsJob?.cancel()
         _openCard.value = LandmarkCard(landmark)
         factsJob = viewModelScope.launch {
@@ -70,13 +70,13 @@ public class ExploreViewModel(private val explore: ExploreRepository) : ViewMode
     }
 
     /** Opens the card for a historic landmark once its article is loaded. */
-    public fun openHistoric(pin: HistoricLandmark) {
+    fun openHistoric(pin: HistoricLandmark) {
         factsJob?.cancel()
         factsJob = viewModelScope.launch { explore.landmarkFor(pin)?.let(::open) }
     }
 
     /** Closes the place card. */
-    public fun close() {
+    fun close() {
         factsJob?.cancel()
         _openCard.value = null
     }

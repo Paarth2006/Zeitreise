@@ -20,12 +20,7 @@ private const val MIN_RING_VALUES = 6
 /** Above this error in pixels, the full outline is drawn instead of the coarse copy. */
 private const val MAX_COARSE_ERROR_PIXELS = 2.5
 
-/**
- * Projects one landmass into a reusable [Path] every frame.
- *
- * All buffers are allocated once, so drawing a frame allocates nothing. Off-screen landmasses are
- * skipped early, and the coarse outline is used until the user zooms in.
- */
+/** Projects one landmass into a reusable [Path] every frame. */
 internal class OutlineGeometry(outline: CountryOutline) {
     private val rings: List<CountryRing> = buildList {
         add(outline.exterior)
@@ -36,14 +31,10 @@ internal class OutlineGeometry(outline: CountryOutline) {
         FloatArray(it.coarseSphere.size / SPHERE_STRIDE * PAIR_STRIDE)
     }
 
-    /** The projected outline with its holes. Only valid after [update] returned `true`. */
+    /** The projected outline with its holes. */
     val path: Path = Path().apply { fillType = PathFillType.EvenOdd }
 
-    /**
-     * Re-projects the landmass for [projection].
-     *
-     * @return `false` if the landmass is off screen, on the far side or too small to see.
-     */
+    /** Re-projects the landmass for [projection]. */
     fun update(projection: GlobeProjection): Boolean {
         val exterior = rings[0]
         val coarse = COARSE_TOLERANCE_DEGREES * projection.pixelsPerDegree <= MAX_COARSE_ERROR_PIXELS
@@ -82,20 +73,13 @@ internal class OutlineGeometry(outline: CountryOutline) {
     }
 }
 
-/**
- * Greenland's ISO code. Greenland and Antarctica are drawn as ice. This is checked by code, not by
- * latitude, because Russia's centre is just as far north.
- */
+/** Greenland's ISO code. */
 private const val GREENLAND = "GL"
 
 /** Continent drawn completely as ice. */
 private const val ANTARCTICA = "Antarctica"
 
-/**
- * Projects every landmass of one country or state each frame.
- *
- * @param isIce whether to draw it as ice instead of land.
- */
+/** Projects every landmass of one country or state each frame. */
 internal class TerritoryGeometry(val territory: Territory, val isIce: Boolean = false) {
     /** Which land shade to use, based on the name so it stays the same between launches. */
     val shade: Int = territory.name.hashCode()
@@ -103,11 +87,7 @@ internal class TerritoryGeometry(val territory: Territory, val isIce: Boolean = 
     private val outlines: List<OutlineGeometry> = territory.outlines.map(::OutlineGeometry)
     private val drawable = ArrayList<Path>(territory.outlines.size)
 
-    /**
-     * Re-projects the territory for [projection].
-     *
-     * @return the paths to draw (the same list is reused every frame), or empty if nothing is visible.
-     */
+    /** Re-projects the territory for [projection]. */
     fun update(projection: GlobeProjection): List<Path> {
         drawable.clear()
         outlines.forEach { outline -> if (outline.update(projection)) drawable.add(outline.path) }

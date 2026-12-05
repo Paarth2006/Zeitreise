@@ -1,7 +1,7 @@
 package com.paarth.zeitreise.domain
 
 /** The broad stretch of history a year belongs to, shown under the year in Time Travel. */
-public enum class Era {
+internal enum class Era {
     /** Before the end of the last ice age, when everyone lived by hunting and gathering. */
     OldStoneAge,
 
@@ -33,7 +33,7 @@ public enum class Era {
     Modern,
 }
 
-/** The year each era after the first begins, oldest first. Years BC are negative. */
+/** The year each era after the first begins, oldest first. */
 private val ERA_STARTS: List<Pair<Int, Era>> = listOf(
     -10_000 to Era.FirstFarmers,
     -3_000 to Era.BronzeAge,
@@ -47,4 +47,4 @@ private val ERA_STARTS: List<Pair<Int, Era>> = listOf(
 )
 
 /** The [Era] that [year] belongs to. Years BC are negative. */
-public fun eraOf(year: Int): Era = ERA_STARTS.lastOrNull { (start, _) -> year >= start }?.second ?: Era.OldStoneAge
+internal fun eraOf(year: Int): Era = ERA_STARTS.lastOrNull { (start, _) -> year >= start }?.second ?: Era.OldStoneAge

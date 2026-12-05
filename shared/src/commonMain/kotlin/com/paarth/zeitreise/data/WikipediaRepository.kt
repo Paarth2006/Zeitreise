@@ -21,10 +21,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-/**
- * Identifies the app to Wikimedia, as their API policy requires. Browsers don't allow setting
- * `User-Agent`, so this header is used instead.
- */
+/** Identifies the app to Wikimedia, as their API policy requires. */
 private const val API_USER_AGENT = "Zeitreise/1.0 (https://github.com/Paarth2006/Zeitreise)"
 
 private const val WIKIDATA_API = "https://www.wikidata.org/w/api.php"
@@ -40,10 +37,7 @@ private const val ENGLISH_WIKIPEDIA = "enwiki"
 /** Summary type of a disambiguation page, which has no real content. */
 private const val DISAMBIGUATION = "disambiguation"
 
-/**
- * The kinds of place Wikipedia's search looks for when there is no guide to suggest places. Naming
- * them keeps towns, people and events out, and the search ranks better-known articles first.
- */
+/** The kinds of place Wikipedia's search looks for when there is no guide to suggest places. */
 private const val SIGHT_KINDS = "fort OR palace OR castle OR temple OR cathedral OR mosque OR monastery OR museum " +
     "OR \"national park\" OR monument OR lake OR waterfall OR beach OR island"
 
@@ -56,23 +50,24 @@ private const val SIGHT_RESULTS = 40
  * @property title the title of its English Wikipedia article.
  * @property location where the article puts it.
  */
-public data class NearbySight(val title: String, val location: GeoPoint)
+internal data class NearbySight(val title: String, val location: GeoPoint)
 
 /** Finds the Wikipedia article for a place. */
-public interface WikipediaRepository {
+internal interface WikipediaRepository {
     /**
-     * The article summary for Wikidata item [wikidataId], or for [fallbackTitle] if there is no item.
+     * The article summary for Wikidata item [wikidataId], or for [fallbackTitle] if there is no
+     * item.
      *
      * @return the summary, or `null` if there is no such article.
      * @throws Exception if Wikipedia can't be reached. A missing article is not an error.
      */
-    public suspend fun article(wikidataId: String?, fallbackTitle: String): WikiArticle?
+    suspend fun article(wikidataId: String?, fallbackTitle: String): WikiArticle?
 
     /**
      * Interesting sentences from the full text of [article], or an empty list if the text can't be
      * loaded. The summary alone is still enough, so this never throws.
      */
-    public suspend fun notableFacts(article: WikiArticle): List<String>
+    suspend fun notableFacts(article: WikiArticle): List<String>
 
     /**
      * Well-known sights within [radiusKm] of [center], best known first: forts, palaces, museums,
@@ -80,17 +75,10 @@ public interface WikipediaRepository {
      *
      * @throws Exception if Wikipedia can't be reached.
      */
-    public suspend fun sightsNear(center: GeoPoint, radiusKm: Int): List<NearbySight>
+    suspend fun sightsNear(center: GeoPoint, radiusKm: Int): List<NearbySight>
 }
 
-/**
- * Looks up articles through the Wikipedia and Wikidata APIs and caches them.
- *
- * The Wikidata item gives the exact article title, so places are never matched to the wrong
- * article. The title is then used to get the summary from the Wikipedia REST API.
- *
- * @param dispatcher where requests and parsing run, off the main thread.
- */
+/** Looks up articles through the Wikipedia and Wikidata APIs and caches them. */
 internal class KtorWikipediaRepository(
     private val client: HttpClient,
     private val cache: ResponseCache,

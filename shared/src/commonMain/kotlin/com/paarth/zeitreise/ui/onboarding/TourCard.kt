@@ -66,14 +66,7 @@ private const val STAMP_START_SCALE = 2.2f
 /** The stamp lands slightly crooked, like a real one. */
 private const val STAMP_TILT_DEGREES = -12f
 
-/**
- * The tour card: which stop this is, what the control does, and buttons to skip or go on.
- *
- * @param step the current tour step.
- * @param onNext called when the user taps Next.
- * @param onSkip called when the user taps Skip tour.
- * @param modifier applied to the root element.
- */
+/** The tour card: which stop this is, what the control does, and buttons to skip or go on. */
 @Composable
 internal fun TourCard(
     step: OnboardingStep.Tour,

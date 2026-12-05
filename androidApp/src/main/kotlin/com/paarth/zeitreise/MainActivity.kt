@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.paarth.zeitreise.ui.App
 
-/** The app's only activity. It just shows the shared Compose UI. */
+/** The app's only activity. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app is always dark, so keep the system bar icons light.

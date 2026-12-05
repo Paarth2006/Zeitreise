@@ -18,14 +18,9 @@ private const val HEMISPHERE_DEGREES = 90.0
  * @property center the point the region is centred on.
  * @property radiusDegrees the angle from [center] to the region's farthest point.
  */
-public data class GeoCap(val center: GeoPoint, val radiusDegrees: Double) {
-    /**
-     * The zoom at which this region spans [fill] of the globe's radius at zoom one.
-     *
-     * In an orthographic view a point at angle θ from the centre lands at `sin θ` of the radius, so
-     * the zoom is `fill / sin θ`, clamped to the camera's limits.
-     */
-    public fun framingZoom(fill: Double): Double {
+internal data class GeoCap(val center: GeoPoint, val radiusDegrees: Double) {
+    /** The zoom at which this region spans [fill] of the globe's radius at zoom one. */
+    fun framingZoom(fill: Double): Double {
         val reach = sin(radiusDegrees.toRadians())
         return when {
             radiusDegrees >= HEMISPHERE_DEGREES -> MIN_ZOOM
@@ -35,12 +30,7 @@ public data class GeoCap(val center: GeoPoint, val radiusDegrees: Double) {
     }
 }
 
-/**
- * The cap that holds every vertex of packed `x, y, z` unit-sphere triples.
- *
- * It is centred on the average of the vertices, which is cheap and close enough for one landmass.
- * If the vertices cancel out, like a band around a pole, the first vertex is used as the centre.
- */
+/** The cap that holds every vertex of packed `x, y, z` unit-sphere triples. */
 internal fun boundingCap(sphere: DoubleArray): GeoCap {
     require(sphere.size >= SPHERE_STRIDE) { "A cap needs at least one vertex, got ${sphere.size} values" }
 
@@ -71,10 +61,7 @@ internal fun boundingCap(sphere: DoubleArray): GeoCap {
     return GeoCap(center = center.toGeoPoint(), radiusDegrees = widest.toDegrees())
 }
 
-/**
- * The cap that holds all [points], but at least [minRadiusDegrees] wide, or `null` if there are none.
- * The minimum keeps a few points in one city from zooming the camera in too far.
- */
+/** The cap that holds all [points], but at least [minRadiusDegrees] wide, or `null` if there are none. */
 internal fun capAround(points: List<GeoPoint>, minRadiusDegrees: Double): GeoCap? {
     if (points.isEmpty()) return null
     val sphere = DoubleArray(points.size * SPHERE_STRIDE)
@@ -104,10 +91,7 @@ internal infix fun GeoCap.union(other: GeoCap): GeoCap {
     }
 }
 
-/**
- * The point [fraction] of the way along the great circle to [other]. For opposite points there is
- * no single great circle, so this point is returned.
- */
+/** The point [fraction] of the way along the great circle to [other]. */
 private fun GeoPoint.towards(other: GeoPoint, fraction: Double): GeoPoint {
     val from = toSpherePoint()
     val to = other.toSpherePoint()

@@ -32,7 +32,7 @@ private const val SETTLE_MILLIS = 250L
 private const val FIRST_YEAR = 1492
 
 /** The Time Travel view model: the selected year, its map, the selected realm and its story. */
-public class TimeTravelViewModel(
+internal class TimeTravelViewModel(
     private val history: HistoryRepository,
     private val landmarks: LandmarkHistory,
     guide: GuideRepository,
@@ -44,12 +44,12 @@ public class TimeTravelViewModel(
     private val _state = MutableStateFlow<TimeTravelState>(TimeTravelState.Off)
 
     /** The Time Travel state. */
-    public val state: StateFlow<TimeTravelState> = _state.asStateFlow()
+    val state: StateFlow<TimeTravelState> = _state.asStateFlow()
 
     private val _story = MutableStateFlow<StoryState>(StoryState.Idle)
 
     /** The story for the selected realm. */
-    public val story: StateFlow<StoryState> = _story.asStateFlow()
+    val story: StateFlow<StoryState> = _story.asStateFlow()
 
     private val retries = MutableStateFlow(0)
     private val storyRetries = MutableStateFlow(0)
@@ -71,17 +71,17 @@ public class TimeTravelViewModel(
     }
 
     /** Starts Time Travel at 1492. */
-    public fun start() {
+    fun start() {
         if (_state.value is TimeTravelState.Off) _state.value = TimeTravelState.On(MAP_YEARS.indexOf(FIRST_YEAR))
     }
 
     /** Goes back to today. */
-    public fun stop() {
+    fun stop() {
         _state.value = TimeTravelState.Off
     }
 
     /** Shows the map for the year at [index] of [MAP_YEARS]. */
-    public fun selectYear(index: Int) {
+    fun selectYear(index: Int) {
         _state.update { state ->
             if (state is TimeTravelState.On && state.yearIndex != index) {
                 // Keep the old landmarks until the new ones load, so the pins don't flicker.
@@ -93,23 +93,23 @@ public class TimeTravelViewModel(
     }
 
     /** Retries downloading the map. */
-    public fun retry() {
+    fun retry() {
         retries.update { it + 1 }
     }
 
     /** Selects [realm], or clears it if `null`. */
-    public fun selectRealm(realm: Realm?) {
+    fun selectRealm(realm: Realm?) {
         _state.update { state ->
             if (state is TimeTravelState.On) state.copy(selected = realm, followed = null, formerly = null) else state
         }
     }
 
     /**
-     * Moves [steps] map years on, such as -1 for the year before, and keeps the realm on the card, so
-     * the user can watch it grow and shrink. If the realm isn't on that year's map, the card shows
-     * the realm that held its land, or says that nobody named did.
+     * Moves [steps] map years on, such as -1 for the year before, and keeps the realm on the card,
+     * so the user can watch it grow and shrink. If the realm isn't on that year's map, the card
+     * shows the realm that held its land, or says that nobody named did.
      */
-    public fun stepRealmYear(steps: Int) {
+    fun stepRealmYear(steps: Int) {
         _state.update { state ->
             val on = state as? TimeTravelState.On ?: return@update state
             val followed = on.selected?.let { FollowedRealm(it.name, it.focus.center) } ?: on.followed
@@ -123,12 +123,12 @@ public class TimeTravelViewModel(
     }
 
     /** Retries loading the realm's story. */
-    public fun retryStory() {
+    fun retryStory() {
         storyRetries.update { it + 1 }
     }
 
     /** Shows the selected realm's next fact. */
-    public fun nextFact() {
+    fun nextFact() {
         _story.update { story -> if (story is StoryState.Ready) storyTeller.nextFact(story) else story }
     }
 
@@ -152,10 +152,7 @@ public class TimeTravelViewModel(
     }
 }
 
-/**
- * Selects the followed realm once the map is ready, or the realm that held its land that year. With
- * neither, the realm stays followed so the card can say so.
- */
+/** Selects the followed realm once the map is ready, or the realm that held its land that year. */
 private fun TimeTravelState.On.withFollowedRealm(): TimeTravelState.On {
     val follow = followed
     val map = readyMap

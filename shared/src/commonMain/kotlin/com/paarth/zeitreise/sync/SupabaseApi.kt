@@ -18,17 +18,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** The table that holds one row of progress per user. Its setup is in `supabase/setup.sql`. */
+/** The table that holds one row of progress per user. */
 private const val PROGRESS_TABLE = "rest/v1/progress"
 
-/**
- * A signed-in user's session.
- *
- * @property accessToken proves who the user is on each request. It expires after about an hour.
- * @property refreshToken gets a new session later. Supabase replaces it on every refresh.
- * @property userId the user's ID, which their progress row is saved under.
- * @property email the address the user signed in with.
- */
+/** A signed-in user's session. */
 internal data class AuthSession(
     val accessToken: String,
     val refreshToken: String,
@@ -36,22 +29,13 @@ internal data class AuthSession(
     val email: String,
 )
 
-/**
- * Supabase answered a request with an error.
- *
- * @property status the HTTP status, such as 400.
- * @property errorCode Supabase's name for the error, such as `invalid_credentials`, if it gave one.
- */
+/** Supabase answered a request with an error. */
 internal class SupabaseException(val status: Int, val errorCode: String? = null) :
     IllegalStateException("Supabase answered HTTP $status ${errorCode.orEmpty()}")
 
 /**
- * Talks to a Supabase project over its REST APIs: Auth for accounts with an email and password,
- * and PostgREST for the progress table. Plain Ktor calls keep this in common code on every target.
- *
- * @param url the project's address, such as `https://abcd.supabase.co`.
- * @param key the project's public (anon or publishable) key. It's safe in the app, because the
- *   table's row-level security only lets each user reach their own row.
+ * Talks to a Supabase project over its REST APIs: Auth for accounts with an email and password, and
+ * PostgREST for the progress table.
  */
 internal class SupabaseApi(
     private val client: HttpClient,
@@ -59,10 +43,7 @@ internal class SupabaseApi(
     private val key: String,
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
-    /**
-     * Creates an account and signs in to it. The project doesn't ask new users to confirm their
-     * email, so the answer is a session right away and no email is sent.
-     */
+    /** Creates an account and signs in to it. */
     suspend fun signUp(email: String, password: String): AuthSession =
         json.session(post("auth/v1/signup", json.credentials(email, password)))
 
@@ -181,6 +162,6 @@ private data class SessionResponse(
 @Serializable
 private data class SessionUser(val id: String, val email: String? = null)
 
-/** One row of the progress table. Reads ask only for [data]. */
+/** One row of the progress table. */
 @Serializable
 private data class ProgressRow(@SerialName("user_id") val userId: String? = null, val data: SyncedProgress)

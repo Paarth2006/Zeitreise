@@ -7,9 +7,9 @@ import com.paarth.zeitreise.domain.Realm
 import com.paarth.zeitreise.globe.GeoPoint
 
 /** Whether the globe shows today or a past year. */
-public sealed interface TimeTravelState {
+internal sealed interface TimeTravelState {
     /** Today's world. */
-    public data object Off : TimeTravelState
+    data object Off : TimeTravelState
 
     /**
      * The world in [year].
@@ -19,11 +19,11 @@ public sealed interface TimeTravelState {
      * @property selected the selected realm, if any.
      * @property landmarks the landmarks that existed that year.
      * @property followed a realm the card follows from the last year, while this year's map loads,
-     *   or after it turned out neither the realm nor its land is on it.
+     *  or after it turned out neither the realm nor its land is on it.
      * @property formerly the realm the card followed here when it wasn't on this year's map, so the
-     *   card shows who held its land instead.
+     *  card shows who held its land instead.
      */
-    public data class On(
+    data class On(
         val yearIndex: Int,
         val map: PastMap = PastMap.Loading,
         val selected: Realm? = null,
@@ -49,18 +49,18 @@ public sealed interface TimeTravelState {
  * @property name the realm's name on the last map.
  * @property place a point inside the realm, to find who held its land if the realm is gone.
  */
-public data class FollowedRealm(val name: String, val place: GeoPoint)
+internal data class FollowedRealm(val name: String, val place: GeoPoint)
 
 /** The loading state of the year's map. */
-public sealed interface PastMap {
+internal sealed interface PastMap {
     /** The map is downloading. */
-    public data object Loading : PastMap
+    data object Loading : PastMap
 
     /** The map is loaded. */
-    public data class Ready(val map: HistoricalMap) : PastMap
+    data class Ready(val map: HistoricalMap) : PastMap
 
     /** The map couldn't be downloaded. */
-    public data object Failed : PastMap
+    data object Failed : PastMap
 }
 
 /** The loaded map, or `null` if it isn't ready. */

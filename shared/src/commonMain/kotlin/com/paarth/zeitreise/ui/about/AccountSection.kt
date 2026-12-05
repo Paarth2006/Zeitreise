@@ -89,16 +89,7 @@ private const val INSET_ALPHA = 0.06f
 /** Size of the round badge with the signed-in user's initial. */
 private val AVATAR_SIZE = 44.dp
 
-/**
- * What the user can do in the account section.
- *
- * @property createAccount creates an account with the typed email and password.
- * @property signIn signs in with the typed email and password.
- * @property syncNow syncs right away.
- * @property signOut signs out.
- * @property confirmDelete asks to confirm deleting the account, or stops asking when given false.
- * @property deleteAccount deletes the account once confirmed.
- */
+/** What the user can do in the account section. */
 internal data class AccountActions(
     val createAccount: (email: String, password: String) -> Unit = { _, _ -> },
     val signIn: (email: String, password: String) -> Unit = { _, _ -> },
@@ -118,14 +109,7 @@ internal fun AccountViewModel.actions(): AccountActions = AccountActions(
     deleteAccount = ::deleteAccount,
 )
 
-/**
- * Signing in to sync progress across devices, or who is signed in, in a tinted box of its own.
- * Shows nothing when this build has no sync.
- *
- * @param state what to show.
- * @param actions what the buttons and fields do.
- * @param modifier applied to the root element.
- */
+/** Signing in to sync progress across devices, or who is signed in, in a tinted box of its own. */
 @Composable
 internal fun AccountSection(state: AccountUiState, actions: AccountActions, modifier: Modifier = Modifier) {
     if (state == AccountUiState.Hidden) return
@@ -141,11 +125,7 @@ internal fun AccountSection(state: AccountUiState, actions: AccountActions, modi
     }
 }
 
-/**
- * The tinted box a section of the About card sits in, which sets it apart from the rest.
- *
- * @param tint the colour the box is a faint shade of, usually the theme's `onSurface`.
- */
+/** The tinted box a section of the About card sits in, which sets it apart from the rest. */
 internal fun Modifier.insetBox(tint: Color): Modifier = fillMaxWidth()
     .clip(RoundedCornerShape(INSET_CORNER))
     .background(tint.copy(alpha = INSET_ALPHA))
@@ -280,10 +260,7 @@ internal fun WideButton(label: StringResource, busy: Boolean, onClick: () -> Uni
     }
 }
 
-/**
- * A one-line text field in a glass capsule, with [hint] shown while it's empty. A password field
- * hides what's typed.
- */
+/** A one-line text field in a glass capsule, with [hint] shown while it's empty. */
 @Composable
 internal fun CapsuleField(
     value: String,

@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 
-/** Maximum sheet width. Wider screens show it as a floating card. */
+/** Maximum sheet width. */
 internal val SHEET_MAX_WIDTH = 480.dp
 
 /** Margin around a floating sheet. */
@@ -84,21 +84,13 @@ private val SHEET_SPRING = spring(
     visibilityThreshold = IntOffset.VisibilityThreshold,
 )
 
-/** Maximum share of the screen height. Longer content scrolls. */
+/** Maximum share of the screen height. */
 private const val MAX_HEIGHT_SHARE = 0.55f
 
 /** Maximum lines for the title. */
 private const val TITLE_MAX_LINES = 2
 
-/**
- * A glass sheet over the globe with [content] in a scrolling column.
- *
- * It slides up when [visible]. On phones it sits at the bottom of the screen; on wider screens
- * (web, tablets) it floats as a card.
- *
- * @param visible whether the sheet is shown.
- * @param modifier applied to the root element.
- */
+/** A glass sheet over the globe with [content] in a scrolling column. */
 @Composable
 internal fun GlassSheet(visible: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
@@ -142,13 +134,7 @@ internal fun GlassSheet(visible: Boolean, modifier: Modifier = Modifier, content
     }
 }
 
-/**
- * A sheet header with a title, subtitle and close button.
- *
- * @param closeLabel the screen reader label for the close button.
- * @param leading content shown before the title, like a flag.
- * @param titleStyle the title's text style, for a header that should stand out.
- */
+/** A sheet header with a title, subtitle and close button. */
 @Composable
 internal fun SheetHeader(
     title: String,

@@ -17,7 +17,7 @@ internal class GuideKeyViewModel(private val keys: GeminiKeyStore) : ViewModel()
         .map(keys::sourceOf)
         .stateIn(viewModelScope, SharingStarted.Eagerly, keys.sourceOf(keys.source.value))
 
-    /** Uses [key] from the next story on. A blank key is ignored. */
+    /** Uses [key] from the next story on. */
     fun save(key: String) {
         if (key.isNotBlank()) keys.save(key)
     }

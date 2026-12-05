@@ -9,12 +9,7 @@ internal const val MAX_PLACES = 8
 @Serializable
 internal data class PlaceSuggestions(val places: List<PlaceSuggestion> = emptyList())
 
-/**
- * Reads the suggested places from the model's reply. Trims the text, drops incomplete or repeated
- * entries and keeps at most [MAX_PLACES].
- *
- * @return the suggestions, or `null` when the reply holds none.
- */
+/** Reads the suggested places from the model's reply. */
 internal fun parsePlaceSuggestions(reply: String): List<PlaceSuggestion>? =
     decodeReply(reply, PlaceSuggestions.serializer())?.places
         ?.map { PlaceSuggestion(name = it.name.trim(), wikipediaTitle = it.wikipediaTitle.trim()) }

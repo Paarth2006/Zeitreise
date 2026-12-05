@@ -19,19 +19,10 @@ private const val QUIZ_DEMO_ISO = "BR"
 private const val TYPING_START_MILLIS = 500L
 private const val TYPING_LETTER_MILLIS = 110L
 
-/**
- * What the screen acts out for the tour card on screen.
- *
- * @property showcase what the globe shows.
- * @property searchText the text typed into the search bar, or `null` to show the real query.
- */
+/** What the screen acts out for the tour card on screen. */
 internal data class TourDemo(val showcase: GlobeShowcase? = null, val searchText: String? = null)
 
-/**
- * The demo for the tour card at [stop]. The search card types a country's name into the search bar
- * and then flies there, like a real search. Once a tour is over, the globe turns back to the user's
- * home country, since the demos left it somewhere else.
- */
+/** The demo for the tour card at [stop]. */
 @Composable
 internal fun rememberTourDemo(stop: TourStop?, state: GlobeUiState.Ready): TourDemo {
     val homecoming = rememberHomecoming(stop, state.home)

@@ -17,42 +17,38 @@ internal const val HOME_KEY = "passport_home"
 /** Settings key for the name the user wrote in the passport. */
 internal const val HOLDER_KEY = "passport_holder"
 
-/** Separator between stamps in the saved text. Keys never contain a line break. */
+/** Separator between stamps in the saved text. */
 internal const val STAMP_SEPARATOR = "\n"
 
 /**
  * The countries the user has opened, each stamped once, in the order they were first opened, the
  * user's home country and the name they wrote in it.
  */
-public interface Passport {
+internal interface Passport {
     /** The [passportKey]s of stamped countries, oldest first. */
-    public suspend fun stamps(): List<String>
+    suspend fun stamps(): List<String>
 
     /**
      * Stamps [country] if it isn't stamped yet.
      *
      * @return `true` if this was a new stamp.
      */
-    public suspend fun stamp(country: Country): Boolean
+    suspend fun stamp(country: Country): Boolean
 
     /** The [passportKey] of the user's home country, or `null` if they didn't say. */
-    public suspend fun home(): String?
+    suspend fun home(): String?
 
     /** Saves [country] as the user's home country and stamps it, so it's usually their first stamp. */
-    public suspend fun setHome(country: Country)
+    suspend fun setHome(country: Country)
 
     /** The name the user wrote in the passport, or `null` if they didn't. */
-    public suspend fun holder(): String?
+    suspend fun holder(): String?
 
     /** Saves [name] as the passport holder's name. A blank name removes it. */
-    public suspend fun setHolder(name: String)
+    suspend fun setHolder(name: String)
 }
 
-/**
- * Saves the stamps in the platform's key-value storage.
- *
- * @param dispatcher where reads and writes run, since the first read may hit the disk.
- */
+/** Saves the stamps in the platform's key-value storage. */
 internal class SettingsPassport(private val settings: Settings, private val dispatcher: CoroutineDispatcher) :
     Passport {
     // Prevents two quick stamps from overwriting each other.

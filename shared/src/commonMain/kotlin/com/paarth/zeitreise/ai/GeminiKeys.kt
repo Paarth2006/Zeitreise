@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Settings key for the Gemini key the user typed in. It is never synced to an account. */
+/** Settings key for the Gemini key the user typed in. */
 private const val KEY_USER_GEMINI_KEY = "gemini.userKey"
 
 /** How many characters of a key are shown, so the user can tell which key is in use. */
@@ -19,19 +19,13 @@ internal sealed interface GeminiKeySource {
     /** The key built into this copy of the app from `local.properties`. */
     data object BuiltIn : GeminiKeySource
 
-    /**
-     * A key the user typed into the app.
-     *
-     * @property ending the key's last few characters, to show which key it is.
-     */
+    /** A key the user typed into the app. */
     data class Typed(val ending: String) : GeminiKeySource
 }
 
 /**
  * The Gemini key a user typed into the app, so anyone can try the AI guide without rebuilding it,
- * even on the website. It is kept only on this device and sent only to Google.
- *
- * @param builtInKey the key from `local.properties`, used when the user hasn't typed one.
+ * even on the website.
  */
 internal class GeminiKeyStore(private val settings: Settings, private val builtInKey: String) {
     private val typed = MutableStateFlow(settings.getString(KEY_USER_GEMINI_KEY, ""))
@@ -39,10 +33,10 @@ internal class GeminiKeyStore(private val settings: Settings, private val builtI
     /** The key the guide should use now: the typed one first, then the built-in one. */
     val key: String get() = typed.value.ifBlank { builtInKey }
 
-    /** The key the user typed, or an empty string, as it changes. [sourceOf] tells which key it means. */
+    /** The key the user typed, or an empty string, as it changes. */
     val source: StateFlow<String> = typed.asStateFlow()
 
-    /** Uses [key] from now on. Spaces around it, as pasted keys often have, are dropped. */
+    /** Uses [key] from now on. */
     fun save(key: String) {
         val trimmed = key.trim()
         settings.putString(KEY_USER_GEMINI_KEY, trimmed)
@@ -63,11 +57,7 @@ internal class GeminiKeyStore(private val settings: Settings, private val builtI
     }
 }
 
-/**
- * Hands out the AI guide for the key in use, making a new one when the key changes.
- *
- * @param create makes a guide that talks to Gemini with the given key.
- */
+/** Hands out the AI guide for the key in use, making a new one when the key changes. */
 internal class GeminiGuides(private val keys: GeminiKeyStore, private val create: (String) -> GeminiGuide) {
     private var current: Pair<String, GeminiGuide>? = null
 

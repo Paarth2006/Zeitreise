@@ -10,10 +10,7 @@ private val STARS_PER_GROUP = listOf(180, 70, 18)
 /** Fixed seed, so the stars look the same every time. */
 private const val STAR_SEED = 1492
 
-/**
- * The stars behind the globe. Positions are stored as fractions of the canvas, so a resize only
- * rescales them and drawing allocates nothing.
- */
+/** The stars behind the globe. */
 internal class Starfield {
     private val fractions: List<List<Offset>> = Random(STAR_SEED).let { random ->
         STARS_PER_GROUP.map { count -> List(count) { Offset(random.nextFloat(), random.nextFloat()) } }

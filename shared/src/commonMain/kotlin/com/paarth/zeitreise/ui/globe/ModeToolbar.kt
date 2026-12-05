@@ -64,14 +64,7 @@ private val ITEM_CORNER = 16.dp
 private val ICON_SIZE = 24.dp
 private val ICON_LABEL_GAP = 2.dp
 
-/**
- * Actions for the toolbar.
- *
- * @property startTimeTravel turns the globe into a map of the past.
- * @property startQuiz starts a round of the quiz.
- * @property showPassport opens the passport.
- * @property showAbout opens the About card.
- */
+/** Actions for the toolbar. */
 internal class ModeActions(
     val startTimeTravel: () -> Unit,
     val startQuiz: () -> Unit,
@@ -79,17 +72,7 @@ internal class ModeActions(
     val showAbout: () -> Unit,
 )
 
-/**
- * The row of labelled buttons for the app's main features, at the top of the dock above the search
- * field. Each item has an icon and a short label so it's clear what it does.
- *
- * @param actions what each button does.
- * @param modifier applied to the root element.
- * @param enabled whether the buttons react to taps. It's `false` while the toolbar animates away, so
- *   a quick second tap can't start another feature.
- * @param stamps how many countries are in the passport, shown as a badge on its button.
- * @param tourTargets where the tour records each button's position, so it can point at it.
- */
+/** The row of labelled buttons for the app's main features, at the top of the dock above the search field. */
 @Composable
 internal fun ModeToolbar(
     actions: ModeActions,
@@ -119,15 +102,7 @@ internal fun ModeToolbar(
     }
 }
 
-/**
- * One toolbar button.
- *
- * @property icon the button's icon.
- * @property label the text under the icon.
- * @property stop the tour stop that explains this button.
- * @property onClick what the button does.
- * @property badge a number to show on the icon, or `null` for none.
- */
+/** One toolbar button. */
 private class ToolbarEntry(
     val icon: DrawableResource,
     val label: StringResource,

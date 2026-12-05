@@ -26,16 +26,13 @@ private const val INCEPTION = "P571"
 private const val START_TIME = "P580"
 private const val OPENING = "P1619"
 
-/**
- * "Dissolved, abolished or demolished": the only end date read. Wikidata's "end time" often marks
- * the end of construction instead, which would have Stonehenge vanish in 1400 BC.
- */
+/** "Dissolved, abolished or demolished": the only end date read. */
 private const val DISSOLVED = "P576"
 
 /**
  * The landmarks Time Travel pins on the globe, by the title of their English Wikipedia article:
- * wonders of every age and continent, including some that no longer stand, so sliding through
- * the years shows them rise and fall.
+ * wonders of every age and continent, including some that no longer stand, so sliding through the
+ * years shows them rise and fall.
  */
 private val LANDMARK_TITLES = listOf(
     "Göbekli Tepe", "Stonehenge", "Great Pyramid of Giza", "Great Sphinx of Giza", "Ziggurat of Ur",
@@ -54,8 +51,8 @@ private val LANDMARK_TITLES = listOf(
 )
 
 /**
- * Sites Wikidata gives an end date for that still stand: the date records when they were
- * abandoned, or an earlier building on the site, so they stay on the globe to this day.
+ * Sites Wikidata gives an end date for that still stand: the date records when they were abandoned,
+ * or an earlier building on the site, so they stay on the globe to this day.
  */
 private val STILL_STANDING = setOf(
     "Göbekli Tepe",
@@ -72,12 +69,7 @@ private val JSON = Json {
     encodeDefaults = false
 }
 
-/**
- * One landmark as the app bundles it.
- *
- * @property built the year it was built or founded; negative before Christ.
- * @property until the year it was destroyed or demolished, if it no longer stands.
- */
+/** One landmark as the app bundles it. */
 @Serializable
 private data class BundledLandmark(
     val name: String,
@@ -89,9 +81,8 @@ private data class BundledLandmark(
 )
 
 /**
- * Writes `history/landmarks.json`: each landmark's location, and the years it was built and,
- * where it fell, destroyed, from Wikidata, which is public domain (CC0) and may be bundled.
- * Landmarks Wikidata has no location or founding year for are left out and listed.
+ * Writes `history/landmarks.json`: each landmark's location, and the years it was built and, where
+ * it fell, destroyed, from Wikidata, which is public domain (CC0) and may be bundled.
  */
 internal fun generateLandmarks(resources: Path) {
     val found = LANDMARK_TITLES.chunked(TITLES_PER_REQUEST).flatMap(::resolve)

@@ -8,20 +8,15 @@ import kotlinx.coroutines.withContext
 internal const val ONBOARDING_COMPLETE_KEY = "onboarding_complete"
 
 /** Remembers whether the onboarding was completed, so it is only shown once. */
-public interface OnboardingStore {
+internal interface OnboardingStore {
     /** Whether the onboarding was finished or skipped before. */
-    public suspend fun isComplete(): Boolean
+    suspend fun isComplete(): Boolean
 
     /** Marks the onboarding as done. */
-    public suspend fun markComplete()
+    suspend fun markComplete()
 }
 
-/**
- * Saves the flag in the platform's key-value storage (SharedPreferences, NSUserDefaults or
- * localStorage).
- *
- * @param dispatcher where reads and writes run, since the first read may hit the disk.
- */
+/** Saves the flag in the platform's key-value storage (SharedPreferences, NSUserDefaults or localStorage). */
 internal class SettingsOnboardingStore(private val settings: Settings, private val dispatcher: CoroutineDispatcher) :
     OnboardingStore {
 

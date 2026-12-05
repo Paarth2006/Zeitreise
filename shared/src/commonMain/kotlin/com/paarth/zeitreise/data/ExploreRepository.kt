@@ -54,31 +54,25 @@ private fun tellingWords(text: String): List<String> =
     text.lowercase().split(NON_WORD).filter { it.length >= MIN_TELLING_WORD_LENGTH }
 
 /** Finds places worth visiting in a country or one of its states, and facts about each. */
-public interface ExploreRepository {
+internal interface ExploreRepository {
     /**
      * The places worth visiting in [subdivision], or in the whole [country] if it's `null`, each
      * checked against Wikipedia.
      *
      * @throws Exception when Wikipedia cannot be reached for the country or state itself.
      */
-    public suspend fun placesToVisit(country: Country, subdivision: Subdivision? = null): PlacesToVisit
+    suspend fun placesToVisit(country: Country, subdivision: Subdivision? = null): PlacesToVisit
 
     /** A few facts from [landmark]'s Wikipedia article, or an empty list if it can't be read. */
-    public suspend fun factsAbout(landmark: Landmark): List<String>
+    suspend fun factsAbout(landmark: Landmark): List<String>
 
     /** The landmark to show for the historic [pin], or `null` if its article can't be read. */
-    public suspend fun landmarkFor(pin: HistoricLandmark): Landmark?
+    suspend fun landmarkFor(pin: HistoricLandmark): Landmark?
 }
 
 /**
  * Gets places to visit from the AI guide, else the bundled list, else Wikipedia's own search, and
  * checks each one against Wikipedia before it becomes a pin.
- *
- * A place is kept only if its article exists, has coordinates and is in or near the country or
- * state, so anything the guide got wrong is dropped. The articles are fetched in parallel.
- *
- * @param aiGuide the AI guide for the key in use, or `null` if there is no key. It's asked on each
- *   request, so a key typed into the app takes effect at once.
  */
 internal class GuidedExploreRepository(
     private val wikipedia: WikipediaRepository,
@@ -118,10 +112,7 @@ internal class GuidedExploreRepository(
     override suspend fun landmarkFor(pin: HistoricLandmark): Landmark? =
         lookUp(pin.wikipediaTitle)?.let { article -> Landmark(pin.name, article, article.location ?: pin.location) }
 
-    /**
-     * Sights Wikipedia's search finds around [center], for when no guide knows [area]. Only those
-     * inside its outline are kept, since the search looks in a circle that spills over borders.
-     */
+    /** Sights Wikipedia's search finds around [center], for when no guide knows [area]. */
     private suspend fun searchedPlaces(area: Territory, center: GeoPoint): List<PlaceSuggestion> {
         val size = area.outlines.maxOf { it.exterior.bounds.radiusDegrees }
         val radiusKm = (size * KM_PER_DEGREE).roundToInt().coerceIn(MIN_SEARCH_KM, MAX_SEARCH_KM)
@@ -164,7 +155,7 @@ internal class GuidedExploreRepository(
         null
     }
 
-    /** The AI's places, or the reason there are none. No notice if there is no AI guide at all. */
+    /** The AI's places, or the reason there are none. */
     private suspend fun askAi(place: GuidePlace, article: WikiArticle): Pair<List<PlaceSuggestion>?, GuideNotice?> {
         val guide = aiGuide() ?: return null to null
         return try {

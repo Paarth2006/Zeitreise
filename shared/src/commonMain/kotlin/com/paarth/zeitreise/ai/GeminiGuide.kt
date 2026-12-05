@@ -22,16 +22,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
-/**
- * The Gemini model used. Flash models are fast and in the free tier, and new API keys may only use
- * the latest one. Koog doesn't list it yet, so it borrows the previous Flash model's settings.
- */
+/** The Gemini model used. */
 internal val GUIDE_MODEL: LLModel = GoogleModels.Gemini3_7Flash.copy(id = "gemini-3.8-flash")
 
-/**
- * Tried once when [GUIDE_MODEL] is overloaded. A lighter model is often free when the main one is
- * busy, and new API keys may use it too.
- */
+/** Tried once when [GUIDE_MODEL] is overloaded. */
 internal val BACKUP_MODEL: LLModel = GoogleModels.Gemini3_1FlashLite
 
 /** Short facts need little reasoning, and less thinking makes the answer arrive much sooner. */
@@ -90,16 +84,7 @@ private val PLACES_INSTRUCTIONS = """
     Do not give coordinates, links or descriptions.
 """.trimIndent()
 
-/**
- * The AI guide. It asks Gemini (through Koog) for several facts based on the Wikipedia article in
- * one request, and caches the answer, so each place costs at most one request. Every request is
- * first counted against [budget], which keeps the app inside the free tier's limits.
- *
- * [tell] and [suggestPlaces] throw [GuideUnavailableException] if Gemini can't answer, so the caller
- * can fall back to the bundled content.
- *
- * @param dispatcher where requests and parsing run, off the main thread.
- */
+/** The AI guide. */
 internal class GeminiGuide(
     private val client: LLMClient,
     private val cache: ResponseCache,
@@ -131,10 +116,7 @@ internal class GeminiGuide(
             places
         }
 
-    /**
-     * Sends [prompt] to Gemini and returns the text, if the budget allows a request. Any failure
-     * becomes [GuideUnavailableException].
-     */
+    /** Sends [prompt] to Gemini and returns the text, if the budget allows a request. */
     private suspend fun ask(prompt: Prompt): String {
         spendBudget()
         return try {
@@ -167,7 +149,7 @@ internal class GeminiGuide(
         throw GuideUnavailableException(notice)
     }
 
-    /** Why Gemini failed. A quota error also pauses the budget, so the app stops asking for a while. */
+    /** Why Gemini failed. */
     private suspend fun rejection(cause: Throwable): GuideUnavailableException {
         if (!cause.isRateLimit()) return GuideUnavailableException(GuideNotice.Unavailable, cause)
         val daily = cause.isDailyQuota()
@@ -243,10 +225,6 @@ private fun Throwable.isOverloaded(): Boolean =
 private fun Throwable.isDailyQuota(): Boolean =
     generateSequence(this) { it.cause }.any { it.message.orEmpty().contains(DAILY_QUOTA_MARKER) }
 
-/**
- * Thrown when the AI guide can't answer.
- *
- * @property notice why, to tell the user.
- */
+/** Thrown when the AI guide can't answer. */
 internal class GuideUnavailableException(val notice: GuideNotice, cause: Throwable? = null) :
     Exception("The AI guide could not answer", cause)

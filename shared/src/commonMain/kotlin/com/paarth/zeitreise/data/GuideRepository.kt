@@ -13,14 +13,14 @@ import com.paarth.zeitreise.domain.StorySource
 import com.paarth.zeitreise.domain.WikiArticle
 
 /** Finds something true and interesting to say about a place. */
-public interface GuideRepository {
+internal interface GuideRepository {
     /**
      * The story for [place], grounded on its Wikipedia article.
      *
      * @return the story, or `null` if the place has no Wikipedia article.
      * @throws Exception when Wikipedia cannot be reached.
      */
-    public suspend fun storyFor(place: GuidePlace): GuideAnswer?
+    suspend fun storyFor(place: GuidePlace): GuideAnswer?
 
     /**
      * A story for [place] that's ready at once, from Wikipedia and the bundled facts, to show while
@@ -28,19 +28,10 @@ public interface GuideRepository {
      *
      * @throws Exception when Wikipedia cannot be reached.
      */
-    public suspend fun quickStoryFor(place: GuidePlace): GuideAnswer? = null
+    suspend fun quickStoryFor(place: GuidePlace): GuideAnswer? = null
 }
 
-/**
- * Reads the place's Wikipedia article, then asks the AI guide if there is one. Otherwise it uses
- * the bundled facts followed by facts from the article.
- *
- * If the AI fails (for example because of the rate limit), it falls back to the next source and
- * the answer says why.
- *
- * @param aiGuide the AI guide for the key in use, or `null` if there is no key. It's asked on each
- *   request, so a key typed into the app takes effect at once.
- */
+/** Reads the place's Wikipedia article, then asks the AI guide if there is one. */
 internal class FallbackGuideRepository(
     private val wikipedia: WikipediaRepository,
     private val aiGuide: () -> Guide?,
@@ -81,7 +72,7 @@ internal class FallbackGuideRepository(
         )
     }
 
-    /** The AI's story, or the reason there is none. No notice if there is no AI guide at all. */
+    /** The AI's story, or the reason there is none. */
     private suspend fun askAi(
         place: GuidePlace,
         article: WikiArticle,

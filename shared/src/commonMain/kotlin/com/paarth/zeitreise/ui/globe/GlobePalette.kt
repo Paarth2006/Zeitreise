@@ -4,26 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 
-/**
- * The colours used to draw the globe. Created once, so no colours are computed per frame.
- *
- * @property ocean the ocean gradient, lit side first.
- * @property land the country fill shades, so neighbours usually look different.
- * @property subdivisionLand lighter shades for the selected country's states.
- * @property pastLand warmer shades for historical realms.
- * @property unclaimedLand fill for land without a realm.
- * @property ice fill for Antarctica and Greenland.
- * @property landSelected fill of the selected country.
- * @property quizRight fill of the country the quiz asked for, once it is answered.
- * @property quizWrong fill of the country the user tapped instead.
- * @property border outline of an unselected country.
- * @property borderSelected outline of the selected country.
- * @property graticule the meridians and parallels.
- * @property atmosphere the glow around the globe, innermost ring first.
- * @property stars the starfield behind the globe, faintest first.
- * @property label the names of states drawn on the globe.
- * @property labelHalo the glow behind state names that keeps them readable.
- */
+/** The colours used to draw the globe. */
 internal data class GlobePalette(
     val ocean: List<Color>,
     val land: List<Color>,
@@ -46,7 +27,7 @@ internal data class GlobePalette(
 /** Number of rings in the atmosphere glow. */
 private const val ATMOSPHERE_RINGS = 18
 
-/** Alpha of the innermost ring. The outer rings fade to zero. */
+/** Alpha of the innermost ring. */
 private const val ATMOSPHERE_ALPHA = 0.4f
 
 /** Creates the globe palette once and remembers it. */

@@ -11,13 +11,7 @@ import androidx.compose.ui.unit.Dp
 /** Corner radius that makes the spotlight a capsule, whatever the control's height. */
 internal val CAPSULE_CORNER = Dp.Infinity
 
-/**
- * Where a control sits on screen.
- *
- * @property bounds the control's bounds in root coordinates, in pixels.
- * @property corner the corner radius of its shape. It's capped at half the height, so
- *   [CAPSULE_CORNER] gives a capsule.
- */
+/** Where a control sits on screen. */
 internal data class TourSpot(val bounds: Rect, val corner: Dp)
 
 /** Where each control the tour explains sits on screen, so the spotlight can find it. */
@@ -34,10 +28,7 @@ internal class TourTargets {
     }
 }
 
-/**
- * Reports where this control is to [targets], so the tour can shine its spotlight on it when it
- * reaches [stop]. Does nothing if [targets] is `null`.
- */
+/** Reports where this control is to [targets], so the tour can shine its spotlight on it when it reaches [stop]. */
 internal fun Modifier.tourTarget(targets: TourTargets?, stop: TourStop, corner: Dp = CAPSULE_CORNER): Modifier =
     if (targets == null) {
         this

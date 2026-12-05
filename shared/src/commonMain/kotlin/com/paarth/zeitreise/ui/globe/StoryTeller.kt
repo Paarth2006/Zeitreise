@@ -9,10 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * Loads the story for a selected place and moves through its facts. Each visit and each tap on
- * "Next fact" shows the next fact, so the same place shows something new next time.
- */
+/** Loads the story for a selected place and moves through its facts. */
 /** How long to wait for the full story before showing a quick one. */
 private const val QUICK_STORY_GRACE_MILLIS = 700L
 
@@ -32,11 +29,7 @@ internal class StoryTeller(private val guide: GuideRepository, private val factC
         )
     }
 
-    /**
-     * The story states for [place] as they become known: loading, then the story. If the full story
-     * takes longer than a moment, a quick one from Wikipedia and the bundled facts shows meanwhile,
-     * and the full story replaces it when it arrives. If the full story then fails, the quick one stays.
-     */
+    /** The story states for [place] as they become known: loading, then the story. */
     fun storiesFor(place: GuidePlace?): Flow<StoryState> = channelFlow {
         if (place == null) {
             send(StoryState.Idle)

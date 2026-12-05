@@ -79,7 +79,7 @@ private val SHEET_TOP_GAP = 12.dp
 /** Corner radius of the modal sheet. */
 private val SHEET_CORNER = 32.dp
 
-/** Maximum width. On wider screens it floats in the middle as a card. */
+/** Maximum width. */
 private val SHEET_MAX_WIDTH = 560.dp
 
 /** Padding inside the sheet. */
@@ -126,14 +126,7 @@ private val SHEET_SPRING = spring(
     visibilityThreshold = IntOffset.VisibilityThreshold,
 )
 
-/**
- * A modal sheet for a pinned place, sliding up over the dimmed globe. It closes by pulling it down,
- * tapping outside it or tapping the close button. On wide screens it's a centred card.
- *
- * @param card the open card, or `null` to hide the sheet.
- * @param onClose called when the sheet is closed.
- * @param modifier applied to the root element.
- */
+/** A modal sheet for a pinned place, sliding up over the dimmed globe. */
 @Composable
 internal fun PlaceSheet(card: LandmarkCard?, onClose: () -> Unit, modifier: Modifier = Modifier) {
     // Keep showing the last place while the sheet slides away.
@@ -178,7 +171,7 @@ internal fun PlaceSheet(card: LandmarkCard?, onClose: () -> Unit, modifier: Modi
     }
 }
 
-/** The sheet itself. It follows the finger when pulled down and springs back or closes. */
+/** The sheet itself. */
 @Composable
 private fun ModalSheet(card: LandmarkCard, onClose: () -> Unit, floating: Boolean, modifier: Modifier = Modifier) {
     val pull = remember { Animatable(0f) }

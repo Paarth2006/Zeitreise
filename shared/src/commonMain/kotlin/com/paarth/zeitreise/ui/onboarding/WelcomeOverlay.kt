@@ -102,13 +102,7 @@ private enum class WelcomeFeature(val title: StringResource, val body: StringRes
     Play(Res.string.welcome_play_title, Res.string.welcome_play_body),
 }
 
-/**
- * The welcome screen shown on first launch, over the globe. It has a title, a tagline, a short
- * feature list and a Continue button, which appear one after another.
- *
- * @param onContinue called when the user taps Continue.
- * @param modifier applied to the root element.
- */
+/** The welcome screen shown on first launch, over the globe. */
 @Composable
 internal fun WelcomeOverlay(onContinue: () -> Unit, modifier: Modifier = Modifier) {
     var revealed by remember { mutableStateOf(false) }

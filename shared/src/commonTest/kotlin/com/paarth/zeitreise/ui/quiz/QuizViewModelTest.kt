@@ -79,10 +79,7 @@ class QuizViewModelTest {
 
     private val store = MemoryQuizStore(best = 3)
 
-    /**
-     * Runs [test] with the view model's main dispatcher on the test's scheduler. The old maps can't
-     * be loaded unless [online], so rounds are about today's countries only.
-     */
+    /** Runs [test] with the view model's main dispatcher on the test's scheduler. */
     private fun quiz(online: Boolean = false, test: suspend TestScope.(QuizViewModel) -> Unit) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {

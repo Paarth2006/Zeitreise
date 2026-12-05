@@ -11,14 +11,7 @@ import com.paarth.zeitreise.ui.globe.GlobeScreen
 import org.koin.compose.KoinApplication
 import org.koin.dsl.koinConfiguration
 
-/**
- * The root composable, used by the Android, iOS and web entry points.
- *
- * Koin is started here instead of in each platform, so every entry point is just one call. There is
- * no preview because it needs Koin and the view models.
- *
- * @param modifier applied to the root element of the screen.
- */
+/** The root composable, used by the Android, iOS and web entry points. */
 @Composable
 public fun App(modifier: Modifier = Modifier) {
     KoinApplication(configuration = koinConfiguration { modules(sharedModule) }) {

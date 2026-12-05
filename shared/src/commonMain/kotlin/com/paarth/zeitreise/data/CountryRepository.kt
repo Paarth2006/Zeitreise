@@ -14,21 +14,16 @@ private const val COUNTRIES_RESOURCE = "files/countries.json"
 private const val FACTS_RESOURCE = "files/country_facts.json"
 
 /** Loads the countries shown on the globe. */
-public interface CountryRepository {
+internal interface CountryRepository {
     /**
      * Reads every country, largest first.
      *
      * @throws IllegalStateException if the bundled outlines cannot be read or parsed.
      */
-    public suspend fun loadCountries(): List<Country>
+    suspend fun loadCountries(): List<Country>
 }
 
-/**
- * Reads the bundled Natural Earth outlines along with each country's capitals and flag. Everything
- * is bundled, so the globe works offline.
- *
- * @param dispatcher where the parsing runs, off the main thread.
- */
+/** Reads the bundled Natural Earth outlines along with each country's capitals and flag. */
 internal class BundledCountryRepository(
     private val dispatcher: CoroutineDispatcher,
     private val parser: GeoJsonParser = GeoJsonParser(),

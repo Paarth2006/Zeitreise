@@ -9,16 +9,12 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /** Knows which landmarks existed in a given year. */
-public interface LandmarkHistory {
+internal interface LandmarkHistory {
     /** The landmarks that existed in [year], oldest first. */
-    public suspend fun standingIn(year: Int): List<HistoricLandmark>
+    suspend fun standingIn(year: Int): List<HistoricLandmark>
 }
 
-/**
- * Reads the bundled landmarks, with the years they were built and destroyed (from Wikidata).
- *
- * @param readLandmarks reads `history/landmarks.json`.
- */
+/** Reads the bundled landmarks, with the years they were built and destroyed (from Wikidata). */
 internal class BundledLandmarkHistory(
     private val readLandmarks: suspend () -> String,
     private val json: Json = Json { ignoreUnknownKeys = true },

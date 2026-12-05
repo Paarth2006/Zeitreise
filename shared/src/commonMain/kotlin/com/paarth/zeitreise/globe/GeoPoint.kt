@@ -19,7 +19,7 @@ internal const val DEGREES_PER_HALF_TURN: Double = 180.0
  * @property latitude degrees north of the equator, in `-90..90`.
  * @property longitude degrees east of the prime meridian, in `-180..180`.
  */
-public data class GeoPoint(val latitude: Double, val longitude: Double) {
+internal data class GeoPoint(val latitude: Double, val longitude: Double) {
     init {
         require(latitude in -MAX_LATITUDE..MAX_LATITUDE) { "Latitude $latitude is outside -90..90" }
         require(longitude in -MAX_LONGITUDE..MAX_LONGITUDE) { "Longitude $longitude is outside -180..180" }
@@ -32,16 +32,7 @@ internal fun normalizeLongitude(degrees: Double): Double {
     return if (wrapped > MAX_LONGITUDE) wrapped - 2.0 * MAX_LONGITUDE else wrapped
 }
 
-/**
- * A position on the unit sphere, with `(0, 0)` facing the viewer along the z axis.
- *
- * Outline vertices are converted to these once at load time, so drawing a frame only has to rotate
- * them and needs no trigonometry.
- *
- * @property x east-west axis, positive towards 90 degrees east.
- * @property y north-south axis, positive towards the north pole.
- * @property z depth axis, positive towards the viewer.
- */
+/** A position on the unit sphere, with `(0, 0)` facing the viewer along the z axis. */
 internal data class SpherePoint(val x: Double, val y: Double, val z: Double)
 
 /** Converts a geographic point to its position on the unit sphere. */

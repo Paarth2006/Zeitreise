@@ -2,16 +2,7 @@ package com.paarth.zeitreise.globe
 
 import kotlin.math.abs
 
-/**
- * Removes vertices that are closer than [tolerance] degrees to the line formed by their neighbours.
- *
- * This is the Ramer-Douglas-Peucker algorithm, run once per outline when it loads. It makes the
- * outlines much cheaper to draw at the default zoom with almost no visible difference.
- *
- * @param vertices packed `longitude, latitude` pairs.
- * @param tolerance greatest distance, in degrees, a dropped vertex may sit from the kept line.
- * @return packed pairs with the first and last vertex always kept.
- */
+/** Removes vertices that are closer than [tolerance] degrees to the line formed by their neighbours. */
 internal fun simplifyRing(vertices: DoubleArray, tolerance: Double): DoubleArray {
     require(tolerance >= 0.0) { "Tolerance $tolerance is negative" }
     require(vertices.size % PAIR_STRIDE == 0) {

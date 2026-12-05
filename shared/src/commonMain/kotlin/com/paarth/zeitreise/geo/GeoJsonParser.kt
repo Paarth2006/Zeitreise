@@ -20,10 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Readable name for the region Natural Earth calls "Seven seas (open ocean)". */
 private val CONTINENT_NAMES = mapOf("Seven seas (open ocean)" to "Ocean islands")
 
-/**
- * Simplification tolerance for country outlines, in degrees. It keeps about a third of the
- * vertices, which still looks sharp when a country fills the screen.
- */
+/** Simplification tolerance for country outlines, in degrees. */
 private const val SIMPLIFY_TOLERANCE_DEGREES = 0.05
 
 /** The state files are already simplified by the data tool, so only near-straight points are dropped. */
@@ -37,39 +34,21 @@ private const val MIN_RING_VERTICES = 3
 
 /** Parses the bundled country and state outlines, and the historical world maps. */
 internal class GeoJsonParser(private val json: Json = Json { ignoreUnknownKeys = true }) {
-    /**
-     * Reads a GeoJSON `FeatureCollection` of countries from [source].
-     *
-     * Outlines are simplified while reading. Countries come back largest first, so small countries
-     * are drawn on top of big ones.
-     *
-     * @throws kotlinx.serialization.SerializationException if [source] is not the expected GeoJSON.
-     */
+    /** Reads a GeoJSON `FeatureCollection` of countries from [source]. */
     fun parseCountries(source: String): List<Country> =
         json.decodeFromString(GeoJsonFeatureCollection.serializer(GeoJsonCountryProperties.serializer()), source)
             .features
             .mapNotNull(::toCountry)
             .sortedByDescending { it.vertexCount }
 
-    /**
-     * Reads one country's states and provinces from [source], largest first.
-     *
-     * @throws kotlinx.serialization.SerializationException if [source] is not the expected GeoJSON.
-     */
+    /** Reads one country's states and provinces from [source], largest first. */
     fun parseSubdivisions(source: String): List<Subdivision> =
         json.decodeFromString(GeoJsonFeatureCollection.serializer(GeoJsonSubdivisionProperties.serializer()), source)
             .features
             .mapNotNull(::toSubdivision)
             .sortedByDescending { it.vertexCount }
 
-    /**
-     * Reads one year's world map from [source], a historical-basemaps `FeatureCollection`.
-     *
-     * Features with the same name (an empire's scattered lands) are merged into one realm, and
-     * features without a name become unclaimed land.
-     *
-     * @throws kotlinx.serialization.SerializationException if [source] is not the expected GeoJSON.
-     */
+    /** Reads one year's world map from [source], a historical-basemaps `FeatureCollection`. */
     fun parseHistoricalMap(year: Int, source: String): HistoricalMap {
         val features = json.decodeFromString(
             GeoJsonFeatureCollection.serializer(GeoJsonRealmProperties.serializer()),

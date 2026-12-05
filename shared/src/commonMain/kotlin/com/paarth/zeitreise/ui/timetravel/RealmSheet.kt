@@ -49,12 +49,7 @@ private const val SUGGESTED_REALMS = 3
 
 /**
  * The card for the selected realm: its name and year, buttons to step to the year before or after
- * while keeping the realm, and its story. While a step loads, or when the realm isn't on that
- * year's map, the card stays open and says so.
- *
- * @param state the Time Travel state with a selected or followed realm.
- * @param story the story for the selected realm.
- * @param actions the control actions.
+ * while keeping the realm, and its story.
  */
 @Composable
 internal fun ColumnScope.RealmSheetContent(state: TimeTravelState.On, story: StoryState, actions: TimeTravelActions) {
@@ -111,10 +106,7 @@ private fun FollowStatus(state: TimeTravelState.On, name: String, yearText: Stri
     }
 }
 
-/**
- * Buttons for the map years just before and after this one, so the user can watch [name] grow
- * and shrink. There's no button past the first or last map.
- */
+/** Buttons for the map years just before and after this one, so the user can watch [name] grow and shrink. */
 @Composable
 private fun RealmYearStepper(name: String, yearIndex: Int, onStep: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(JUMP_GAP), modifier = modifier) {

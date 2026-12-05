@@ -9,7 +9,7 @@ package com.paarth.zeitreise.domain
  * @property holder the name the user wrote in the passport, if any.
  * @property home the user's home country, if they gave one.
  */
-public data class PassportBook(
+internal data class PassportBook(
     val stamped: List<Country>,
     val total: Int,
     val continents: List<ContinentProgress>,
@@ -24,14 +24,14 @@ public data class PassportBook(
  * @property stamped how many of its countries are stamped.
  * @property total how many countries it has.
  */
-public data class ContinentProgress(val continent: String, val stamped: Int, val total: Int)
+internal data class ContinentProgress(val continent: String, val stamped: Int, val total: Int)
 
 /** The key a country's stamp is saved under: its Wikidata ID (stable across renames), or its name. */
-public val Country.passportKey: String get() = wikidataId ?: name
+internal val Country.passportKey: String get() = wikidataId ?: name
 
 /**
- * Builds the passport from [stamps], the [passportKey]s of stamped countries, oldest first, with the
- * [holder]'s name and the [passportKey] of their [home] country. Unknown countries are skipped.
+ * Builds the passport from [stamps], the [passportKey]s of stamped countries, oldest first, with
+ * the [holder]'s name and the [passportKey] of their [home] country.
  */
 internal fun passportBook(
     countries: List<Country>,

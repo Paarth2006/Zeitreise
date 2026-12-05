@@ -16,8 +16,8 @@ private const val SELECTED_REALM_BORDER_WIDTH = 1.8f
 private const val MAX_REALM_LABELS = 150
 
 /**
- * The projected geometry of one historical map, like [GlobeGeometryCache] for today's map, with
- * the names of its largest realms.
+ * The projected geometry of one historical map, like [GlobeGeometryCache] for today's map, with the
+ * names of its largest realms.
  */
 internal class PastGeometry(map: HistoricalMap, measurer: TextMeasurer, labelStyle: TextStyle) {
     /** Realms in draw order, largest first, so small ones are drawn on top. */
@@ -37,10 +37,7 @@ internal class PastGeometry(map: HistoricalMap, measurer: TextMeasurer, labelSty
     )
 }
 
-/**
- * Draws a historical map, with [selected] in gold. Realm names are left out during a quiz, where
- * they would give the answer away.
- */
+/** Draws a historical map, with [selected] in gold. */
 internal fun DrawScope.drawPast(
     geometry: PastGeometry,
     projection: GlobeProjection,

@@ -16,12 +16,6 @@ private const val MIN_RING_POSITIONS = 4
 /**
  * Simplifies and rounds every ring of a `Polygon` or `MultiPolygon`, returning it as a
  * `MultiPolygon`, or `null` when nothing of it survives even unsimplified.
- *
- * A place so small that simplifying would erase it entirely, such as Vatican City, is kept at full
- * detail instead; within a larger place, rings that collapse are tiny islets and are dropped.
- *
- * @param tolerance greatest distance, in degrees, a dropped vertex may stray from the kept line.
- * @param decimals decimal places kept per coordinate.
  */
 internal fun simplifiedGeometry(geometry: JsonObject, tolerance: Double, decimals: Int): JsonObject? {
     val source = polygonsOf(geometry)

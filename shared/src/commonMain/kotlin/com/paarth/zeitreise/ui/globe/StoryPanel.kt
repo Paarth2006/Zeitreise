@@ -93,14 +93,7 @@ private const val TYPE_DURATION_MILLIS = 1_400L
 /** Maximum time per letter, so short facts don't type too slowly. */
 private const val MAX_MILLIS_PER_LETTER = 28L
 
-/**
- * The guide's story in the sheet: the headline, the fact (typed out), "known for" chips and the source.
- *
- * @param story the current story state.
- * @param onRetry called when the user taps Try again.
- * @param onNextFact called when the user taps Next fact.
- * @param modifier applied to the root element.
- */
+/** The guide's story in the sheet: the headline, the fact (typed out), "known for" chips and the source. */
 @Composable
 internal fun StoryPanel(
     story: StoryState,
@@ -160,10 +153,7 @@ private fun StoryContent(state: StoryState.Ready, onNextFact: () -> Unit, modifi
     }
 }
 
-/**
- * While a quick story is shown, a line saying the AI guide is still writing. When its story
- * replaces the quick one, a note says so for a few seconds.
- */
+/** While a quick story is shown, a line saying the AI guide is still writing. */
 @Composable
 private fun AiStatus(state: StoryState.Ready, modifier: Modifier = Modifier) {
     var wasAsking by remember { mutableStateOf(state.stillAsking) }
@@ -215,10 +205,7 @@ private fun KnownFor(items: List<String>, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Shows [text] letter by letter. The full text is laid out from the start with the unrevealed part
- * transparent, so the sheet doesn't change height and screen readers read the whole fact.
- */
+/** Shows [text] letter by letter. */
 @Composable
 private fun TypewriterText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     var written by remember(text) { mutableIntStateOf(0) }

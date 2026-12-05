@@ -14,13 +14,7 @@ internal sealed interface OnboardingStep {
     /** Asks which country the user is from. */
     data object ChooseHome : OnboardingStep
 
-    /**
-     * A tour card explaining one control on screen.
-     *
-     * @property stop the control being explained.
-     * @property replay whether the tour was started again from About. A replay ends after the last
-     *   card instead of going on to the gesture hints.
-     */
+    /** A tour card explaining one control on screen. */
     data class Tour(val stop: TourStop, val replay: Boolean = false) : OnboardingStep
 
     /** A hint asking the user to drag the globe. */
@@ -33,10 +27,7 @@ internal sealed interface OnboardingStep {
     data object Finished : OnboardingStep
 }
 
-/**
- * Whether the user got past the welcome screen, the home question and the tour. The onboarding is
- * saved as done from here, so closing the app during the gesture hints doesn't start it all over.
- */
+/** Whether the user got past the welcome screen, the home question and the tour. */
 internal val OnboardingStep.isPastTour: Boolean
     get() = when (this) {
         OnboardingStep.Checking, OnboardingStep.Welcome, OnboardingStep.ChooseHome, is OnboardingStep.Tour -> false
@@ -80,7 +71,7 @@ internal sealed interface OnboardingEvent {
     data object Skipped : OnboardingEvent
 }
 
-/** The step that comes after [event]. Events that don't apply to the current step are ignored. */
+/** The step that comes after [event]. */
 internal fun OnboardingStep.after(event: OnboardingEvent): OnboardingStep = when (this) {
     OnboardingStep.Checking -> this
     OnboardingStep.Welcome -> welcomeAfter(event)
@@ -106,7 +97,7 @@ private fun homeAfter(event: OnboardingEvent): OnboardingStep = when (event) {
     else -> OnboardingStep.ChooseHome
 }
 
-/** Next moves through the stops. After the last one a replay ends, and a first tour goes on to the hints. */
+/** Next moves through the stops. */
 private fun OnboardingStep.Tour.tourAfter(event: OnboardingEvent): OnboardingStep = when (event) {
     OnboardingEvent.TourNext -> {
         val next = TourStop.entries.getOrNull(stop.ordinal + 1)

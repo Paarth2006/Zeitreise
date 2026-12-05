@@ -22,24 +22,15 @@ private const val BOTTOM = 3
 /** Padding around each label in pixels, so names don't touch. */
 private const val LABEL_GAP = 4f
 
-/**
- * A name to write on the globe.
- *
- * @property territory the state or realm it names.
- * @property point where the name is centred.
- */
+/** A name to write on the globe. */
 internal class MapLabel(val territory: Territory, val point: GeoPoint)
 
-/**
- * Names of states or realms on the globe. Text is measured once when they load. Labels are placed
- * in the given order, largest first, and skipped if they would overlap, so small ones only show
- * when zoomed in. The selected one always shows its name.
- */
+/** Names of states or realms on the globe. */
 internal class TerritoryLabels(private val labels: List<MapLabel>, measurer: TextMeasurer, style: TextStyle) {
     private val layouts: List<TextLayoutResult> = labels.map { measurer.measure(it.territory.name, style) }
     private val placed = FloatArray(labels.size * RECT_STRIDE)
 
-    /** Draws every visible label that doesn't overlap another. [selected] is placed first. */
+    /** Draws every visible label that doesn't overlap another. */
     fun draw(scope: DrawScope, projection: GlobeProjection, alpha: Float, selected: Territory?) {
         var placedCount = 0
         val selectedIndex = labels.indexOfFirst { it.territory === selected }

@@ -145,14 +145,7 @@ private val PANEL_SPRING = spring(
     visibilityThreshold = IntOffset.VisibilityThreshold,
 )
 
-/**
- * The Time Travel UI: the year panel with the slider, and a sheet for the selected realm.
- *
- * @param state the Time Travel state.
- * @param story the story for the selected realm.
- * @param actions the control actions.
- * @param cardOpen whether a landmark's card is open on top. The year panel hides behind it.
- */
+/** The Time Travel UI: the year panel with the slider, and a sheet for the selected realm. */
 @Composable
 internal fun BoxScope.TimeTravelControls(
     state: TimeTravelState,
@@ -184,14 +177,7 @@ internal fun BoxScope.TimeTravelControls(
     }
 }
 
-/**
- * Actions for the Time Travel controls.
- *
- * @property selectYear shows the map for this index of [MAP_YEARS].
- * @property retry retries downloading the map.
- * @property returnToToday ends Time Travel.
- * @property realm the actions of the realm card.
- */
+/** Actions for the Time Travel controls. */
 internal class TimeTravelActions(
     val selectYear: (Int) -> Unit,
     val retry: () -> Unit,
@@ -199,14 +185,7 @@ internal class TimeTravelActions(
     val realm: RealmActions,
 )
 
-/**
- * Actions for the realm card.
- *
- * @property select selects a realm, or clears it if `null`.
- * @property stepYear moves this many map years on, keeping the selected realm.
- * @property retryStory retries loading the story.
- * @property nextFact shows the selected realm's next fact.
- */
+/** Actions for the realm card. */
 internal class RealmActions(
     val select: (Realm?) -> Unit,
     val stepYear: (Int) -> Unit,
@@ -242,10 +221,7 @@ private fun YearPanel(state: TimeTravelState.On, actions: TimeTravelActions, mod
     }
 }
 
-/**
- * Shortcuts to famous moments, so they're one tap away instead of a long drag. The chip for the
- * year on screen is filled in.
- */
+/** Shortcuts to famous moments, so they're one tap away instead of a long drag. */
 @Composable
 private fun YearJumps(yearIndex: Int, onSelectYear: (Int) -> Unit, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
@@ -275,7 +251,7 @@ private fun YearJumps(yearIndex: Int, onSelectYear: (Int) -> Unit, modifier: Mod
 
 /**
  * The year in large type, which rolls through the years in between when it changes, so moving the
- * slider feels like travelling. Below it, the era the year belongs to.
+ * slider feels like travelling.
  */
 @Composable
 private fun YearHeading(year: Int, modifier: Modifier = Modifier) {

@@ -90,7 +90,7 @@ private val TILE_GLYPH_STROKE = 2.dp
 private val DOT_SIZE = 6.dp
 private val DOT_TOP = 7.dp
 
-/** The chevron that opens the credits. Its arms reach from this share of the height to the rest. */
+/** The chevron that opens the credits. */
 private val CHEVRON_SIZE = 14.dp
 private val CHEVRON_STROKE = 2.dp
 private const val CHEVRON_TOP = 0.3f
@@ -114,16 +114,7 @@ private val CARD_SPRING = spring<Float>(
     stiffness = Spring.StiffnessMedium,
 )
 
-/**
- * The About card: what the app is and the data credits required by the licences.
- *
- * @param visible whether the card is shown.
- * @param onDismiss called when the card is closed.
- * @param modifier applied to the root element.
- * @param onTakeTour called when the user asks to see the tour again. The card closes first.
- * @param account what the account section shows, if this build has sync.
- * @param accountActions what the account section's buttons and fields do.
- */
+/** The About card: what the app is and the data credits required by the licences. */
 @Composable
 internal fun AboutSheet(
     visible: Boolean,
@@ -228,7 +219,7 @@ private fun GlobeTile() {
     }
 }
 
-/** Where the data comes from, as the licences ask. Folded away until the user opens it. */
+/** Where the data comes from, as the licences ask. */
 @Composable
 private fun Credits() {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -275,7 +266,7 @@ private fun CreditRow(text: String) {
     }
 }
 
-/** A downward chevron, drawn by hand like the close button. It's turned upwards when open. */
+/** A downward chevron, drawn by hand like the close button. */
 @Composable
 private fun Chevron(modifier: Modifier = Modifier) {
     val tint = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA)

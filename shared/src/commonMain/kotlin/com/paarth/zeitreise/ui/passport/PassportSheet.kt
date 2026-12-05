@@ -149,16 +149,7 @@ private const val CHEVRON_INSET = 0.25f
 private val PROGRESS_HEIGHT = 6.dp
 private const val TRACK_ALPHA = 0.12f
 
-/**
- * The passport card: total progress, a stamp for each opened country (newest first) and progress
- * per continent.
- *
- * @param book the passport, or `null` when it's closed.
- * @param onDismiss called when the card is closed.
- * @param onRename called with the holder's name as the user types it.
- * @param modifier applied to the root element.
- * @param onChangeHome called when the user taps the home country, to pick another one.
- */
+/** The passport card: total progress, a stamp for each opened country (newest first) and progress per continent. */
 @Composable
 internal fun PassportSheet(
     book: PassportBook?,
@@ -226,10 +217,7 @@ private fun PassportContent(
     }
 }
 
-/**
- * The holder's name, written on a line like in a real passport, and their home country. Tapping
- * the home country picks another one.
- */
+/** The holder's name, written on a line like in a real passport, and their home country. */
 @Composable
 private fun HolderRow(holder: String, home: Country?, onRename: (String) -> Unit, onChangeHome: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(CARD_SPACING)) {
@@ -344,7 +332,7 @@ private fun NameField(holder: String, onRename: (String) -> Unit) {
     }
 }
 
-/** A small pencil that puts the cursor in the name field. Screen readers already know the field, so it's silent. */
+/** A small pencil that puts the cursor in the name field. */
 @Composable
 private fun Pencil(tint: Color, onClick: () -> Unit) {
     Canvas(
@@ -383,7 +371,7 @@ private fun Stamps(countries: List<Country>) {
     }
 }
 
-/** One stamp: the flag and name in a dashed border. The colour depends on the continent and the tilt on the name. */
+/** One stamp: the flag and name in a dashed border. */
 @Composable
 internal fun Stamp(country: Country, modifier: Modifier = Modifier) {
     val ink = STAMP_INKS[country.continent.hashCode().mod(STAMP_INKS.size)]

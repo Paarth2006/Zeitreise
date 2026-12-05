@@ -37,10 +37,7 @@ private val ROME = Realm(
     ),
 )
 
-/**
- * A history with a map for every year, unless [down], and a record of the years asked for. Rome is
- * on every map except the one for [romeGoneIn], where its land belongs to [heir], if there is one.
- */
+/** A history with a map for every year, unless [down], and a record of the years asked for. */
 private class FakeHistory(var down: Boolean = false, var romeGoneIn: Int? = null, var heir: String? = null) :
     HistoryRepository {
     val asked = mutableListOf<Int>()

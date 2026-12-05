@@ -54,16 +54,13 @@ private val ZEITREISE_TYPOGRAPHY = Typography(
 
 /** Applies the app's colours and text styles to [content]. */
 @Composable
-public fun ZeitreiseTheme(content: @Composable () -> Unit): Unit = MaterialTheme(
+internal fun ZeitreiseTheme(content: @Composable () -> Unit): Unit = MaterialTheme(
     colorScheme = ZEITREISE_COLORS,
     typography = ZEITREISE_TYPOGRAPHY,
     content = content,
 )
 
-/**
- * The serif for the app's name and the Time Travel year, which gives them the feel of an old atlas.
- * Libre Baskerville, bundled under the SIL Open Font License.
- */
+/** The serif for the app's name and the Time Travel year, which gives them the feel of an old atlas. */
 @Composable
 internal fun displayFontFamily(): FontFamily = FontFamily(
     Font(

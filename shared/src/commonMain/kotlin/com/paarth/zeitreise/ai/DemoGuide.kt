@@ -18,13 +18,7 @@ private const val MIN_SENTENCE_LENGTH = 40
 
 private val WHITESPACE_RUN = Regex("\\s+")
 
-/**
- * A guide that works without AI. It uses the bundled stories and places for about ten countries,
- * so the app works without an API key.
- *
- * @param readStories reads the bundled stories, a JSON object keyed by Wikidata item.
- * @param readPlaces reads the bundled places to visit, a JSON object keyed by Wikidata item.
- */
+/** A guide that works without AI. */
 internal class DemoGuide(
     private val readStories: suspend () -> String,
     private val readPlaces: suspend () -> String,

@@ -50,18 +50,7 @@ private const val SCRIM_ALPHA = 0.72f
 /** Few enough results that they fit above the search bar while the keyboard is open. */
 private const val MAX_RESULTS = 3
 
-/**
- * Asks which country the user is from, right after the welcome screen. It searches the countries
- * as the user types, and can be skipped.
- *
- * @param countries every country to pick from.
- * @param onChoose called with the country the user picked.
- * @param onSkip called when the user taps Skip, to not say.
- * @param modifier applied to the root element.
- * @param skipLabel the label of the button that leaves without choosing: Skip during onboarding,
- *   Cancel when changing the home country later.
- * @param body the line under the title, which says what choosing does.
- */
+/** Asks which country the user is from, right after the welcome screen. */
 @Composable
 internal fun HomePicker(
     countries: List<Country>,

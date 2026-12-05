@@ -35,7 +35,7 @@ import zeitreise.shared.generated.resources.hint_turn
 /** Minimum height of the hint, the standard touch target size. */
 private val TOUCH_TARGET = 44.dp
 
-/** Padding before the text. The Skip button has its own padding. */
+/** Padding before the text. */
 private val HINT_LEADING_PADDING = 20.dp
 
 /** Starting scale of the hint animation. */
@@ -47,15 +47,7 @@ private val HINT_SPRING = spring<Float>(
     stiffness = Spring.StiffnessMediumLow,
 )
 
-/**
- * A small hint asking the user to try a gesture. It stays until the user does it, and Skip ends the
- * onboarding. Screen readers announce each new hint.
- *
- * @param step the onboarding step. Only [OnboardingStep.TryTurning] and [OnboardingStep.TrySelecting]
- *   show a hint.
- * @param onSkip called when the user taps Skip.
- * @param modifier applied to the root element.
- */
+/** A small hint asking the user to try a gesture. */
 @Composable
 internal fun CoachHint(step: OnboardingStep, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     AnimatedContent(

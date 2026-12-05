@@ -20,12 +20,7 @@ internal fun DoubleArray.ringExtent(): Double {
     return maxOf(maxLongitude - minLongitude, maxLatitude - minLatitude)
 }
 
-/**
- * The ring's approximate area in square degrees. Longitudes are scaled by the cosine of the mean
- * latitude so land near the poles is not overestimated. Only used to compare landmasses by size.
- *
- * @receiver packed `longitude, latitude` pairs.
- */
+/** The ring's approximate area in square degrees. */
 internal fun DoubleArray.ringArea(): Double {
     val count = size / PAIR_STRIDE
     if (count < MIN_AREA_VERTICES) return 0.0
