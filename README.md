@@ -41,27 +41,31 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
   * All 242 countries and territories, with borders, a graticule, sunlit shading, an atmosphere glow and a starfield
   * Tap a country to fly to it; its states and provinces fade in with their names, and tapping one zooms in on it
   * One dark glass dock at the bottom: buttons for Time Travel, the quiz, the passport (with a badge counting your stamps) and About, above a search field for any country or state; the buttons fold away while you type
+  * On a computer, the country under the mouse lights up and shows its name before you click
   * A slow drift when left alone, and no drawing at all while the globe is still, so it costs no battery
 
 * **Countries**
   * A glass sheet with each country's flag, continent and capital (every capital, for countries such as South Africa or Bolivia)
   * A surprising fact from the guide, "Next fact" for more, and a link to the full Wikipedia article
+  * No waiting for the AI: a story from the guidebook or Wikipedia shows at once, and the AI guide's own story slides in when it's ready
   * A country of the day, the same on every device, in a button at the top that flies you there
 
 * **Places to Visit**
   * "Explore places" asks the guide for about eight places worth a visit, in a country or in a single state
   * Without a Gemini key, a state's places come from a Wikipedia search for its best-known sights
   * Every place is checked against Wikipedia, which supplies its location and photo
-  * Pins drop onto the globe one by one; tap one for a card with its photo, summary and facts
+  * Pins drop onto the globe one by one; tap one, or its name in the row under the sheet, for a card with its photo, summary and facts
   * Pins never overlap: where two places are too close to tell apart, one is shown until you zoom in, so every pin opens exactly one place
 
 * **Time Travel**
-  * A year slider through 54 historical maps, from 123,000 BC to 2010
+  * A year slider through 54 historical maps, from 123,000 BC to 2010, with one-tap jumps to Ancient Rome, 1492, 1815, 1914 and 1945
   * Tap an empire, kingdom or people to fly to it and read its story; with a Gemini key, the guide speaks from the year shown
+  * Step a realm through the years from its card and watch it grow and shrink; when it's gone, the card shows who held its land, such as the Ming Empire giving way to the Manchu Empire by 1650
   * About sixty landmarks stand only in the years they existed: the Lighthouse of Alexandria falls after 1480, and the Aztec capital Tenochtitlan stands in 1492 but is gone by 1530
 
 * **Globe Quiz**
   * Ten questions a round, answered by tapping the globe: "Find Peru", or by capital, "Where is Lima?"
+  * A row of ten dots shows how the round is going, green for right and red for wrong
   * The last three questions travel back in time: the globe switches to a historical map, such as "Find Ming Empire" in the world of 1492
   * Right answers turn green; a wrong one turns red while the right country lights up, and the camera frames both
   * Streaks, a score card, and your best score saved
@@ -113,11 +117,11 @@ In this section, I describe the tradeoffs I made and some interesting moments I 
 
 ### Kotlin Multiplatform
 
-About **99% of the app's code lives in `commonMain`**: 6,482 lines, against 64 lines across the three platform entry points (lines of code, without blank lines and comments). The UI is Compose Multiplatform everywhere, including iOS, where a thin SwiftUI wrapper only hosts the shared view controller.
+About **99% of the app's code lives in `commonMain`**: 9,928 lines, against 64 lines across the three platform entry points (lines of code, without blank lines and comments). The UI is Compose Multiplatform everywhere, including iOS, where a thin SwiftUI wrapper only hosts the shared view controller.
 
 | Part | Where | Lines |
 | --- | --- | --- |
-| Globe maths, data, AI, view models and every screen | `shared/src/commonMain` | 6,482 |
+| Globe maths, data, AI, view models and every screen | `shared/src/commonMain` | 9,928 |
 | Android entry point (`MainActivity`) | `androidApp` | 25 |
 | iOS entry point (`mainViewController()`) and its SwiftUI host | `shared/src/iosMain`, `iosApp` | 29 |
 | Web entry point (`main()` with `ComposeViewport`) | `webApp` | 10 |
@@ -161,6 +165,8 @@ The historical borders come from [historical-basemaps](https://github.com/aoured
 
 Dragging the slider through dozens of years would start dozens of downloads, so the app waits until the slider has rested on a year for 250 ms before fetching its map, and keeps the last four maps in memory. The bundled landmarks, by contrast, update instantly as you slide.
 
+Following a realm from year to year was harder than it sounds, because the maps were drawn by many hands. The Ming Empire of 1492 is the "Ming Chinese Empire" in 1500, so the app matches names that differ only in words like "Empire" or "Chinese", while "Holy Roman Empire" never turns into "Eastern Roman Empire". When a realm is really gone, the app looks up which realm holds a point inside its old land and says so plainly, without claiming who succeeded whom.
+
 ### Sync
 
 Sync is optional and written entirely in common code. Each device keeps its own copy of the user's progress, so the app works offline and without an account. A signed-in user also has one row in a [Supabase](https://supabase.com) table, holding the same progress as JSON. Each change is merged into it two seconds later, so typing a name sends one request, not one per letter. Each launch pulls in what other devices saved.
@@ -178,8 +184,8 @@ Each mode of the globe has its own `ViewModel` exposing `StateFlow`s: the globe 
 ### Code Quality
 
 * `ktlint` (IntelliJ IDEA style) and `detekt`, with no issues allowed
-* Every Kotlin warning is treated as an error, and the shared module uses explicit API mode
-* The tests in `commonTest` run on the JVM, the iOS simulator and in a headless browser
+* Every Kotlin warning is treated as an error, and the shared module uses explicit API mode: only the two entry points, `App()` and `mainViewController()`, are public, and everything else is `internal`
+* 362 tests in `commonTest`, covering the globe maths, GeoJSON parsing, the Wikipedia checks (with Ktor's mock engine), the AI fallbacks, sync merging and the view models; they run on the JVM, the iOS simulator and in a headless browser
 * GitHub Actions builds the Android and web apps and runs every check and test on each push
 
 ## How to run
@@ -246,6 +252,10 @@ The app opens at `http://localhost:8080`. Every push to `main` also publishes th
 1) **More to explore**
 * Places to visit for every country without an API key.
 * Landmarks for more eras and continents.
+
+2) **More time travel**
+* Founding and end dates for each realm from Wikidata, shown on its card when they exist.
+* A short animation of a realm's borders as you step it through the years.
 
 ## Credits
 
