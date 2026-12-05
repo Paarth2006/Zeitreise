@@ -64,6 +64,32 @@ public fun yearDigits(year: Int): String {
 }
 
 /**
+ * Words that say what kind of realm it is rather than which one. The old maps sometimes change
+ * them from one year to the next, as when the Ming Empire of 1492 is the Ming Chinese Empire of 1500.
+ */
+private val KIND_WORDS = setOf(
+    "the", "and", "empire", "kingdom", "sultanate", "khanate", "caliphate", "emirate", "republic",
+    "dynasty", "state", "chinese",
+)
+
+/**
+ * The realm on this map that is the one called [name] on another year's map: the realm with that
+ * name, or else one whose name differs only in words like "Empire" or "Chinese". `null` if there's
+ * none, as when the realm had fallen by this year.
+ */
+public fun HistoricalMap.realmCalled(name: String): Realm? {
+    val words = name.distinctWords()
+    return realms.firstOrNull { it.name == name }
+        ?: realms.firstOrNull { words.isNotEmpty() && it.name.distinctWords() == words }
+}
+
+/** The words of a realm's name that tell it apart, without kind words like "Empire". */
+private fun String.distinctWords(): Set<String> = lowercase()
+    .split(' ', '-', '/', ',', '(', ')')
+    .filter { it.length > 2 && it !in KIND_WORDS }
+    .toSet()
+
+/**
  * Words in the names of peoples and loose groups on the old maps, such as "Amazon hunter-gatherers"
  * or "Islamic and Hindu states", and peoples named in the plural, such as "Siberians". They cover
  * huge areas but aren't realms anyone could name.

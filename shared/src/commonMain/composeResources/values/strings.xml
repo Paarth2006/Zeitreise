@@ -72,6 +72,11 @@
     <string name="year_bc">%1$s BC</string>
     <string name="year_ad">%1$s</string>
     <string name="realm_in_year">In %1$s</string>
+    <string name="realm_earlier">‹ %1$s</string>
+    <string name="realm_later">%1$s ›</string>
+    <string name="realm_step_description">See %1$s in %2$s</string>
+    <string name="realm_not_on_map">%1$s isn’t on the map of %2$s.</string>
+    <string name="realm_land_held_by">%1$s isn’t on the map of %2$s. This land was part of %3$s then.</string>
     <string name="realm_part_of">Part of %1$s · %2$s</string>
     <string name="close_realm">Close</string>
     <string name="about_credit_history">Historical borders: historical-basemaps by André Ourednik and contributors, under the GNU GPL 3.0. They are downloaded while the app runs and are not part of it.</string>

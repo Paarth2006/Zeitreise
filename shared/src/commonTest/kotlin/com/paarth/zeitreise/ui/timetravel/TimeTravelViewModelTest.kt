@@ -37,14 +37,21 @@ private val ROME = Realm(
     ),
 )
 
-/** A history with a map for every year, unless [down], and a record of the years asked for. */
-private class FakeHistory(var down: Boolean = false) : HistoryRepository {
+/**
+ * A history with a map for every year, unless [down], and a record of the years asked for. Rome is
+ * on every map except the one for [romeGoneIn], where its land belongs to [heir], if there is one.
+ */
+private class FakeHistory(var down: Boolean = false, var romeGoneIn: Int? = null, var heir: String? = null) :
+    HistoryRepository {
     val asked = mutableListOf<Int>()
 
     override suspend fun mapOf(year: Int): HistoricalMap {
         asked += year
         check(!down) { "No connection" }
-        return HistoricalMap(year = year, realms = listOf(ROME), unclaimedLand = emptyList())
+        // A new Realm each time, as a downloaded map would have.
+        val holder = if (year == romeGoneIn) heir else ROME.name
+        val realms = listOfNotNull(holder).map { Realm(it, null, ROME.outlines) }
+        return HistoricalMap(year = year, realms = realms, unclaimedLand = emptyList())
     }
 }
 
@@ -142,5 +149,80 @@ class TimeTravelViewModelTest {
         viewModel.stop()
 
         assertEquals(TimeTravelState.Off, viewModel.state.value)
+    }
+
+    @Test
+    fun keepsTheRealmWhenSteppingToTheNextMap() = travel { viewModel ->
+        viewModel.start()
+        advanceUntilIdle()
+        viewModel.selectRealm(ROME)
+
+        viewModel.stepRealmYear(1)
+        advanceUntilIdle()
+
+        val state = assertIs<TimeTravelState.On>(viewModel.state.value)
+        assertEquals(1500, state.year)
+        assertEquals("Rome", state.selected?.name)
+        assertEquals(null, state.followed)
+        assertEquals(null, state.formerly)
+    }
+
+    @Test
+    fun showsWhoHeldTheLandWhenTheRealmIsGone() = travel { viewModel ->
+        history.romeGoneIn = 1500
+        history.heir = "Ostrogoths"
+        viewModel.start()
+        advanceUntilIdle()
+        viewModel.selectRealm(ROME)
+
+        viewModel.stepRealmYear(1)
+        advanceUntilIdle()
+
+        val state = assertIs<TimeTravelState.On>(viewModel.state.value)
+        assertEquals("Ostrogoths", state.selected?.name)
+        assertEquals("Rome", state.formerly)
+    }
+
+    @Test
+    fun followsTheRealmIntoAYearWhoseMapLacksIt() = travel { viewModel ->
+        history.romeGoneIn = MAP_YEARS[MAP_YEARS.indexOf(1492) - 1]
+        viewModel.start()
+        advanceUntilIdle()
+        viewModel.selectRealm(ROME)
+
+        viewModel.stepRealmYear(-1)
+        advanceUntilIdle()
+
+        val state = assertIs<TimeTravelState.On>(viewModel.state.value)
+        assertEquals(null, state.selected)
+        assertEquals("Rome", state.realmName)
+        assertIs<PastMap.Ready>(state.map)
+    }
+
+    @Test
+    fun picksTheRealmUpAgainOnALaterMap() = travel { viewModel ->
+        history.romeGoneIn = MAP_YEARS[MAP_YEARS.indexOf(1492) - 1]
+        viewModel.start()
+        advanceUntilIdle()
+        viewModel.selectRealm(ROME)
+        viewModel.stepRealmYear(-1)
+        advanceUntilIdle()
+
+        viewModel.stepRealmYear(1)
+        advanceUntilIdle()
+
+        assertEquals("Rome", (viewModel.state.value as TimeTravelState.On).selected?.name)
+    }
+
+    @Test
+    fun doesNotStepPastTheLastMap() = travel { viewModel ->
+        viewModel.start()
+        viewModel.selectYear(MAP_YEARS.lastIndex)
+        advanceUntilIdle()
+        viewModel.selectRealm(ROME)
+
+        viewModel.stepRealmYear(1)
+
+        assertEquals(MAP_YEARS.lastIndex, (viewModel.state.value as TimeTravelState.On).yearIndex)
     }
 }

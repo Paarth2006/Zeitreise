@@ -83,6 +83,7 @@ import com.paarth.zeitreise.ui.quiz.QuizActions
 import com.paarth.zeitreise.ui.quiz.QuizControls
 import com.paarth.zeitreise.ui.quiz.QuizState
 import com.paarth.zeitreise.ui.quiz.QuizViewModel
+import com.paarth.zeitreise.ui.timetravel.RealmActions
 import com.paarth.zeitreise.ui.timetravel.TimeTravelActions
 import com.paarth.zeitreise.ui.timetravel.TimeTravelControls
 import com.paarth.zeitreise.ui.timetravel.TimeTravelState
@@ -196,7 +197,7 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
         past = quizState.pastMap?.let { PastGlobe(map = it, selected = null) } ?: rememberPastGlobe(travel),
         quiz = quizState.globe,
         actions = actions,
-        onSelectRealm = if (quizState.pastMap != null) models.quiz::answer else travelActions.selectRealm,
+        onSelectRealm = if (quizState.pastMap != null) models.quiz::answer else travelActions.realm.select,
         onAnswer = models.quiz::answer,
         showcase = demo.showcase,
         modifier = Modifier.hazeSource(backdrop),
@@ -320,13 +321,16 @@ private fun rememberPastGlobe(travel: TimeTravelState): PastGlobe? {
 private fun TimeTravelViewModel.controlActions(places: ExploreViewModel) = TimeTravelActions(
     selectYear = ::selectYear,
     retry = ::retry,
-    selectRealm = ::selectRealm,
-    retryStory = ::retryStory,
-    nextFact = ::nextFact,
     returnToToday = {
         places.close()
         stop()
     },
+    realm = RealmActions(
+        select = ::selectRealm,
+        stepYear = ::stepRealmYear,
+        retryStory = ::retryStory,
+        nextFact = ::nextFact,
+    ),
 )
 
 /** Quiz panel actions. Each round picks from [countries]. */
