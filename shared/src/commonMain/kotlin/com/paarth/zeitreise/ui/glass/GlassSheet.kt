@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -146,6 +147,7 @@ internal fun GlassSheet(visible: Boolean, modifier: Modifier = Modifier, content
  *
  * @param closeLabel the screen reader label for the close button.
  * @param leading content shown before the title, like a flag.
+ * @param titleStyle the title's text style, for a header that should stand out.
  */
 @Composable
 internal fun SheetHeader(
@@ -155,6 +157,7 @@ internal fun SheetHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
 ) {
     Row(
         verticalAlignment = Alignment.Top,
@@ -165,7 +168,7 @@ internal fun SheetHeader(
         Column(verticalArrangement = Arrangement.spacedBy(SHEET_SPACING), modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
+                style = titleStyle,
                 maxLines = TITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },

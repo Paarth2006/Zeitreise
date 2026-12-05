@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateRectAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -39,7 +40,16 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** The dark layer over everything except the control being explained. */
-private val SCRIM = Color.Black.copy(alpha = 0.6f)
+private const val SCRIM_ALPHA = 0.6f
+
+/**
+ * A lighter dimming for stops that act something out on the globe, so the highlighted country
+ * keeps its colour instead of turning muddy under the scrim.
+ */
+private const val GLOBE_SCRIM_ALPHA = 0.25f
+
+/** Tour stops whose point is something happening on the globe. */
+private val GLOBE_STOPS = setOf(TourStop.CountryOfTheDay, TourStop.Search, TourStop.TimeTravel, TourStop.Quiz)
 
 /** Space between the control and the edge of the spotlight around it. */
 private val SPOT_PADDING = 6.dp
@@ -97,7 +107,8 @@ internal fun TourOverlay(
             .fillMaxSize()
             .clickable(interactionSource = null, indication = null, onClick = {}),
     ) {
-        Spotlight(hole = hole?.let { movingHole }, corner = corner ?: 0f)
+        val scrimAlpha by animateFloatAsState(if (step.stop in GLOBE_STOPS) GLOBE_SCRIM_ALPHA else SCRIM_ALPHA)
+        Spotlight(hole = hole?.let { movingHole }, corner = corner ?: 0f, scrim = Color.Black.copy(alpha = scrimAlpha))
         AnimatedContent(targetState = step, transitionSpec = { fadeIn() togetherWith fadeOut() }) { shown ->
             AnchoredCard(hole = targets[shown.stop]?.bounds?.inflate(padding)) {
                 TourCard(step = shown, onNext = onNext, onSkip = onSkip)
@@ -106,9 +117,12 @@ internal fun TourOverlay(
     }
 }
 
-/** Dims the screen except for a rounded [hole], which gets a pulsing ring. With no hole it dims everything. */
+/**
+ * Dims the screen with [scrim] except for a rounded [hole], which gets a pulsing ring. With no hole
+ * it dims everything.
+ */
 @Composable
-private fun Spotlight(hole: Rect?, corner: Float) {
+private fun Spotlight(hole: Rect?, corner: Float, scrim: Color) {
     val pulse = rememberInfiniteTransition()
     val ringAlpha by pulse.animateFloat(
         initialValue = RING_MIN_ALPHA,
@@ -118,17 +132,17 @@ private fun Spotlight(hole: Rect?, corner: Float) {
     val ringColor = MaterialTheme.colorScheme.primary
     Canvas(modifier = Modifier.fillMaxSize()) {
         if (hole == null) {
-            drawRect(SCRIM)
+            drawRect(scrim)
             return@Canvas
         }
         val cutout = Path().apply { addRoundRect(RoundRect(hole, CornerRadius(corner))) }
         // Even-odd filling leaves the cutout uncovered.
-        val scrim = Path().apply {
+        val dimmed = Path().apply {
             fillType = PathFillType.EvenOdd
             addRect(size.toRect())
             addPath(cutout)
         }
-        drawPath(scrim, SCRIM)
+        drawPath(dimmed, scrim)
         drawPath(cutout, ringColor.copy(alpha = ringAlpha), style = Stroke(RING_WIDTH.toPx()))
     }
 }

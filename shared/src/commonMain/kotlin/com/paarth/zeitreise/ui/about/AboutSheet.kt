@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.ai.GeminiKeySource
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
+import com.paarth.zeitreise.ui.displayFontFamily
 import com.paarth.zeitreise.ui.drawGlobeGlyph
 import com.paarth.zeitreise.ui.glass.GLASS_TOUCH_TARGET
 import com.paarth.zeitreise.ui.glass.GlassButton
@@ -187,6 +188,7 @@ private fun AboutContent(
             closeLabel = stringResource(Res.string.about_close),
             onClose = onDismiss,
             leading = { GlobeTile() },
+            titleStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = displayFontFamily()),
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(CARD_SPACING),

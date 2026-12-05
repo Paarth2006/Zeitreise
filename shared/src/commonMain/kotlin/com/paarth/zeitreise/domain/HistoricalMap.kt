@@ -62,3 +62,26 @@ public fun yearDigits(year: Int): String {
         digits.reversed().chunked(DIGITS_PER_GROUP).joinToString(",").reversed()
     }
 }
+
+/**
+ * Words in the names of peoples and loose groups on the old maps, such as "Amazon hunter-gatherers"
+ * or "Islamic and Hindu states", and peoples named in the plural, such as "Siberians". They cover
+ * huge areas but aren't realms anyone could name.
+ */
+private val GROUP_WORDS = listOf(
+    "hunter", "gatherer", "people", "farmer", "herder", "pastoralist", "nomad", "tribe", "culture",
+    "chiefdom", " states", "khanates", "ians",
+)
+
+/**
+ * The independent, properly named realms of this map, the ones with the most land first, such as
+ * the Ming Empire in 1492. Land area, not outline size, so an empire of scattered islands across
+ * the Pacific doesn't count as huge.
+ */
+public fun HistoricalMap.greatRealms(): List<Realm> = realms
+    .filter { it.partOf == null && it.isNamedRealm }
+    .sortedByDescending { realm -> realm.outlines.sumOf { it.exterior.area } }
+
+/** Whether this has a proper name, like "Ming Chinese Empire", rather than describing a group of peoples. */
+private val Realm.isNamedRealm: Boolean
+    get() = name.firstOrNull()?.isUpperCase() == true && GROUP_WORDS.none { it in name.lowercase() }

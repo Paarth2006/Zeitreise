@@ -193,8 +193,8 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
     val cards = rememberOpenCards()
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         // The controls are a second Haze layer, so cards opened on top blur the controls too. They
-        // step aside while a new home is picked, so the picker's search bar isn't drawn over them.
-        AnimatedVisibility(visible = !cards.choosingHome, enter = fadeIn(), exit = fadeOut()) {
+        // step aside while a card covers them, so nothing shows through the card's glass.
+        AnimatedVisibility(visible = !cards.coversControls(models.passport), enter = fadeIn(), exit = fadeOut()) {
             Box(modifier = Modifier.fillMaxSize().hazeSource(backdrop, zIndex = CONTROLS_LAYER)) {
                 Controls(
                     state = current,
@@ -234,6 +234,14 @@ private class OpenCards(showAbout: MutableState<Boolean>, choosingHome: MutableS
     var showAbout by showAbout
     var choosingHome by choosingHome
 }
+
+/**
+ * Whether a card over the globe covers the controls: About, the passport or the home picker. The
+ * controls step aside then, so they don't show through the card's glass.
+ */
+@Composable
+private fun OpenCards.coversControls(passport: PassportViewModel): Boolean =
+    showAbout || choosingHome || passport.book.collectAsStateWithLifecycle().value != null
 
 @Composable
 private fun rememberOpenCards() =

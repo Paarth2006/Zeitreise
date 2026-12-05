@@ -18,15 +18,6 @@ public val QUIZ_YEARS: List<Int> = listOf(-323, 1, 500, 1000, 1279, 1492, 1600, 
 private const val PAST_CANDIDATES = 6
 
 /**
- * Words in the names of peoples and loose groups on the old maps, such as "Amazon hunter-gatherers"
- * or "Islamic and Hindu states". They cover huge areas but aren't realms anyone could name.
- */
-private val GROUP_WORDS = listOf(
-    "hunter", "gatherer", "people", "farmer", "herder", "pastoralist", "nomad", "tribe", "culture",
-    "chiefdom", " states", "khanates",
-)
-
-/**
  * One quiz question: a place to find on the globe. A country of today is asked by name or by
  * capital; a realm of the past is asked on that year's [map].
  *
@@ -50,20 +41,13 @@ internal fun quizQuestions(countries: List<Country>, random: Random, count: Int 
         }
 
 /**
- * A question about one of the independent realms with the most land on [map], such as the Ottoman
- * Empire in 1600, or `null` if the map has no such realm. Land area, not outline size, so an empire
- * of scattered islands across the Pacific doesn't count as huge.
+ * A question about one of the [great realms][greatRealms] of [map], such as the Ottoman Empire in
+ * 1600, or `null` if the map has no such realm.
  */
-internal fun pastQuestion(map: HistoricalMap, random: Random): QuizQuestion? = map.realms
-    .filter { it.partOf == null && it.isNamedRealm }
-    .sortedByDescending { realm -> realm.outlines.sumOf { it.exterior.area } }
+internal fun pastQuestion(map: HistoricalMap, random: Random): QuizQuestion? = map.greatRealms()
     .take(PAST_CANDIDATES)
     .randomOrNull(random)
     ?.let { QuizQuestion(it, map = map) }
-
-/** Whether this has a proper name, like "Ming Chinese Empire", rather than describing a group of peoples. */
-private val Realm.isNamedRealm: Boolean
-    get() = name.firstOrNull()?.isUpperCase() == true && GROUP_WORDS.none { it in name.lowercase() }
 
 /**
  * One round of the quiz and the player's progress.

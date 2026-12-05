@@ -179,4 +179,19 @@
     <string name="guide_key_remove">Remove my key</string>
     <string name="guide_key_get">Get a free key from Google AI Studio</string>
     <string name="guide_key_privacy">Your key stays on this device and is only sent to Google. The app makes at most 4 requests a minute and 20 a day with it.</string>
+    <string name="era_old_stone_age">The Old Stone Age</string>
+    <string name="era_first_farmers">The first farms and villages</string>
+    <string name="era_bronze_age">The Bronze Age</string>
+    <string name="era_antiquity">Classical antiquity</string>
+    <string name="era_middle_ages">The Middle Ages</string>
+    <string name="era_age_of_discovery">The Age of Discovery</string>
+    <string name="era_revolutions">The age of revolutions and industry</string>
+    <string name="era_world_wars">The World Wars</string>
+    <string name="era_cold_war">The Cold War</string>
+    <string name="era_modern">The modern world</string>
+    <string name="realm_try_instead">Meet one of the great realms of %1$s instead:</string>
+    <plurals name="quiz_streak_badge">
+        <item quantity="one">%1$d in a row</item>
+        <item quantity="other">%1$d in a row</item>
+    </plurals>
 </resources>

@@ -344,13 +344,13 @@ private fun Stamps(countries: List<Country>) {
 
 /** One stamp: the flag and name in a dashed border. The colour depends on the continent and the tilt on the name. */
 @Composable
-private fun Stamp(country: Country) {
+internal fun Stamp(country: Country, modifier: Modifier = Modifier) {
     val ink = STAMP_INKS[country.continent.hashCode().mod(STAMP_INKS.size)]
     val tilt = country.name.hashCode().mod(STAMP_MAX_TILT * 2 + 1) - STAMP_MAX_TILT
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(STAMP_PADDING / 2),
-        modifier = Modifier
+        modifier = modifier
             .width(STAMP_WIDTH)
             .rotate(tilt.toFloat())
             .drawBehind {

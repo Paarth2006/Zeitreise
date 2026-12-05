@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -148,8 +150,8 @@ internal fun GlobeView(
     val state = remember { GlobeInteractionState(start = content.home?.focus?.center) }
     val geometry = remember(content.countries) { GlobeGeometryCache(content.countries) }
     val subdivisionGeometry = remember(content.subdivisions) { content.subdivisions.map(::TerritoryGeometry) }
-    val pastGeometry = remember(past?.map) { past?.map?.let(::PastGeometry) }
     val palette = rememberGlobePalette()
+    val pastGeometry = rememberPastGeometry(past?.map, palette)
     val starfield = remember { Starfield() }
     val description = stringResource(Res.string.globe_description)
     val labels = rememberSubdivisionLabels(content.subdivisions, palette)
@@ -341,15 +343,29 @@ private fun rememberPinDrop(pins: List<Pinned>): PinDrop {
 
 /** Measures the state labels once per country. */
 @Composable
-private fun rememberSubdivisionLabels(subdivisions: List<Subdivision>, palette: GlobePalette): SubdivisionLabels {
+private fun rememberSubdivisionLabels(subdivisions: List<Subdivision>, palette: GlobePalette): TerritoryLabels {
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodySmall.copy(
-        color = palette.label,
-        fontWeight = FontWeight.Medium,
-        shadow = Shadow(color = palette.labelHalo, blurRadius = LABEL_HALO_BLUR),
-    )
-    return remember(subdivisions, style) { SubdivisionLabels(subdivisions, measurer, style) }
+    val style = labelStyle(palette)
+    return remember(subdivisions, style) {
+        TerritoryLabels(subdivisions.map { MapLabel(it, it.labelPoint) }, measurer, style)
+    }
 }
+
+/** Projects a historical map once per year, with its realm names set in italics, as on old maps. */
+@Composable
+private fun rememberPastGeometry(map: HistoricalMap?, palette: GlobePalette): PastGeometry? {
+    val measurer = rememberTextMeasurer()
+    val style = labelStyle(palette).copy(fontStyle = FontStyle.Italic)
+    return remember(map, style) { map?.let { PastGeometry(it, measurer, style) } }
+}
+
+/** The style of names on the globe: small, with a soft halo so they read over any colour. */
+@Composable
+private fun labelStyle(palette: GlobePalette): TextStyle = MaterialTheme.typography.bodySmall.copy(
+    color = palette.label,
+    fontWeight = FontWeight.Medium,
+    shadow = Shadow(color = palette.labelHalo, blurRadius = LABEL_HALO_BLUR),
+)
 
 /** Callbacks for taps on the globe. */
 private class TapCallbacks(

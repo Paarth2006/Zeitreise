@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.domain.GuideNotice
 import com.paarth.zeitreise.domain.PlacesToVisit
 import com.paarth.zeitreise.domain.StorySource
+import com.paarth.zeitreise.domain.isWorthShowing
 import com.paarth.zeitreise.ui.PreviewSamples
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
@@ -127,7 +128,7 @@ private fun FoundPlaces(places: PlacesToVisit, modifier: Modifier = Modifier) {
             }
             SecondaryText(stringResource(credit))
         }
-        places.notice?.let { notice ->
+        places.notice?.takeIf { it.isWorthShowing(hasContent = places.landmarks.isNotEmpty()) }?.let { notice ->
             SecondaryText(
                 stringResource(
                     when (notice) {

@@ -15,11 +15,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.paarth.zeitreise.domain.HistoricLandmark
 import com.paarth.zeitreise.domain.Pinned
 import com.paarth.zeitreise.globe.GlobeProjection
 
 /** Pin colour (iOS system red). */
 internal val PIN_COLOR = Color(0xFFFF3B30)
+
+/** Pin colour for landmarks of the past in Time Travel: antique gold, so they read as history. */
+private val HISTORIC_PIN_COLOR = Color(0xFFC9932E)
+
+/** The column drawn in a historic pin's head, as shares of the head's radius. */
+private const val COLUMN_SHAFT_WIDTH = 0.26f
+private const val COLUMN_SHAFT_HEIGHT = 0.62f
+private const val COLUMN_CAP_WIDTH = 0.6f
+private const val COLUMN_CAP_HEIGHT = 0.16f
 
 /** Radius of a pin's round head. */
 private val PIN_HEAD_RADIUS = 9.dp
@@ -149,12 +159,12 @@ internal fun DrawScope.drawLandmarkPins(
     placed.forEach { pin ->
         if (pin.pin != selected) {
             val progress = pinProgress(drop, pin.index, landmarks.size)
-            drawLandmarkPin(pin.tip, progress)
+            drawLandmarkPin(pin.pin, pin.tip, progress)
             if (pin.hidden > 0 && progress >= 1f) drawHiddenBadge(pin, badges, scale = 1f)
         }
     }
     placed.firstOrNull { it.pin == selected }?.let {
-        drawLandmarkPin(it.tip, progress = 1f, SELECTED_PIN_SCALE)
+        drawLandmarkPin(it.pin, it.tip, progress = 1f, SELECTED_PIN_SCALE)
         if (it.hidden > 0) drawHiddenBadge(it, badges, SELECTED_PIN_SCALE)
     }
 }
@@ -165,7 +175,7 @@ private fun DrawScope.drawHiddenBadge(pin: PlacedPin, badges: TextMeasurer, scal
     val head = Offset(pin.tip.x, pin.tip.y - radius * PIN_HEAD_LIFT)
     val text = badges.measure(
         text = "+${pin.hidden}",
-        style = TextStyle(color = PIN_COLOR, fontSize = BADGE_TEXT_SIZE, fontWeight = FontWeight.Bold),
+        style = TextStyle(color = pin.pin.color, fontSize = BADGE_TEXT_SIZE, fontWeight = FontWeight.Bold),
     )
     val height = text.size.height.toFloat()
     val width = maxOf(text.size.width + height * BADGE_PADDING, height)
@@ -210,9 +220,13 @@ internal fun pinProgress(drop: Float, index: Int, count: Int): Float {
     return if (t <= 0f) 0f else 1f + (DROP_OVERSHOOT + 1f) * u * u * u + DROP_OVERSHOOT * u * u
 }
 
-private fun DrawScope.drawLandmarkPin(tip: Offset, progress: Float, scale: Float = 1f) {
+/** Red for places to visit; gold with a column for landmarks of the past. */
+private val Pinned.color: Color get() = if (this is HistoricLandmark) HISTORIC_PIN_COLOR else PIN_COLOR
+
+private fun DrawScope.drawLandmarkPin(pin: Pinned, tip: Offset, progress: Float, scale: Float = 1f) {
     if (progress <= 0f) return
     drawPin(
+        historic = pin is HistoricLandmark,
         tip = tip,
         radius = PIN_HEAD_RADIUS.toPx() * scale,
         fall = (1f - progress) * PIN_DROP.toPx(),
@@ -220,8 +234,11 @@ private fun DrawScope.drawLandmarkPin(tip: Offset, progress: Float, scale: Float
     )
 }
 
-/** Draws a pin with its point at [tip], raised by [fall] pixels while dropping. */
-private fun DrawScope.drawPin(tip: Offset, radius: Float, fall: Float, alpha: Float) {
+/**
+ * Draws a pin with its point at [tip], raised by [fall] pixels while dropping. A [historic] pin is
+ * gold with a column in its head; the others are red with a dot.
+ */
+private fun DrawScope.drawPin(historic: Boolean, tip: Offset, radius: Float, fall: Float, alpha: Float) {
     val head = Offset(tip.x, tip.y - radius * PIN_HEAD_LIFT - fall)
     drawOval(
         color = Color.Black,
@@ -237,6 +254,20 @@ private fun DrawScope.drawPin(tip: Offset, radius: Float, fall: Float, alpha: Fl
     }
     drawPath(pointPath, color = Color.White, alpha = alpha)
     drawCircle(Color.White, radius = radius + PIN_RING.toPx(), center = head, alpha = alpha)
-    drawCircle(PIN_COLOR, radius = radius, center = head, alpha = alpha)
-    drawCircle(Color.White, radius = radius * PIN_DOT_SHARE, center = head, alpha = alpha)
+    drawCircle(if (historic) HISTORIC_PIN_COLOR else PIN_COLOR, radius = radius, center = head, alpha = alpha)
+    if (historic) {
+        drawColumn(head, radius, alpha)
+    } else {
+        drawCircle(Color.White, radius = radius * PIN_DOT_SHARE, center = head, alpha = alpha)
+    }
+}
+
+/** A small white column, with a capital and a base, centred on [head]. */
+private fun DrawScope.drawColumn(head: Offset, radius: Float, alpha: Float) {
+    val shaft = Size(radius * COLUMN_SHAFT_WIDTH, radius * COLUMN_SHAFT_HEIGHT)
+    val cap = Size(radius * COLUMN_CAP_WIDTH, radius * COLUMN_CAP_HEIGHT)
+    val top = head.y - shaft.height / 2 - cap.height
+    drawRect(Color.White, Offset(head.x - cap.width / 2, top), cap, alpha = alpha)
+    drawRect(Color.White, Offset(head.x - shaft.width / 2, top + cap.height), shaft, alpha = alpha)
+    drawRect(Color.White, Offset(head.x - cap.width / 2, top + cap.height + shaft.height), cap, alpha = alpha)
 }

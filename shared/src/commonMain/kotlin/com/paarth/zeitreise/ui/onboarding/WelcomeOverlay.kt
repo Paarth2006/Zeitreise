@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
+import com.paarth.zeitreise.ui.displayFontFamily
 import com.paarth.zeitreise.ui.drawGlobeGlyph
 import com.paarth.zeitreise.ui.glass.GlassButton
 import org.jetbrains.compose.resources.DrawableResource
@@ -164,7 +165,7 @@ private fun WelcomeTitle() {
     ) {
         Text(
             text = stringResource(Res.string.welcome_title),
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineLarge.copy(fontFamily = displayFontFamily()),
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )

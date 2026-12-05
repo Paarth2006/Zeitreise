@@ -8,7 +8,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import com.paarth.zeitreise.domain.Subdivision
+import com.paarth.zeitreise.domain.Territory
+import com.paarth.zeitreise.globe.GeoPoint
 import com.paarth.zeitreise.globe.GlobeProjection
 
 /** Values per stored label rectangle and the index of each edge. */
@@ -22,24 +23,28 @@ private const val BOTTOM = 3
 private const val LABEL_GAP = 4f
 
 /**
- * The state names on the globe. Text is measured once when the states load. Labels are placed
- * largest state first and skipped if they would overlap, so small states only show when zoomed in.
- * The selected state always shows its name.
+ * A name to write on the globe.
+ *
+ * @property territory the state or realm it names.
+ * @property point where the name is centred.
  */
-internal class SubdivisionLabels(
-    private val subdivisions: List<Subdivision>,
-    measurer: TextMeasurer,
-    style: TextStyle,
-) {
-    private val layouts: List<TextLayoutResult> = subdivisions.map { measurer.measure(it.name, style) }
-    private val placed = FloatArray(subdivisions.size * RECT_STRIDE)
+internal class MapLabel(val territory: Territory, val point: GeoPoint)
+
+/**
+ * Names of states or realms on the globe. Text is measured once when they load. Labels are placed
+ * in the given order, largest first, and skipped if they would overlap, so small ones only show
+ * when zoomed in. The selected one always shows its name.
+ */
+internal class TerritoryLabels(private val labels: List<MapLabel>, measurer: TextMeasurer, style: TextStyle) {
+    private val layouts: List<TextLayoutResult> = labels.map { measurer.measure(it.territory.name, style) }
+    private val placed = FloatArray(labels.size * RECT_STRIDE)
 
     /** Draws every visible label that doesn't overlap another. [selected] is placed first. */
-    fun draw(scope: DrawScope, projection: GlobeProjection, alpha: Float, selected: Subdivision?) {
+    fun draw(scope: DrawScope, projection: GlobeProjection, alpha: Float, selected: Territory?) {
         var placedCount = 0
-        val selectedIndex = subdivisions.indexOfFirst { it === selected }
+        val selectedIndex = labels.indexOfFirst { it.territory === selected }
         if (selectedIndex >= 0 && tryPlace(scope, projection, alpha, selectedIndex, placedCount)) placedCount++
-        for (index in subdivisions.indices) {
+        for (index in labels.indices) {
             if (index != selectedIndex && tryPlace(scope, projection, alpha, index, placedCount)) placedCount++
         }
     }
@@ -52,7 +57,7 @@ internal class SubdivisionLabels(
         index: Int,
         placedCount: Int,
     ): Boolean {
-        val anchor = projection.project(subdivisions[index].labelPoint) ?: return false
+        val anchor = projection.project(labels[index].point) ?: return false
         val layout = layouts[index]
         val bounds = Rect(
             offset = Offset(anchor.x.toFloat() - layout.size.width / 2f, anchor.y.toFloat() - layout.size.height / 2f),

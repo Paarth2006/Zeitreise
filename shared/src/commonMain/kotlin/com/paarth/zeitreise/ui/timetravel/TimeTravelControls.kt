@@ -3,7 +3,9 @@ package com.paarth.zeitreise.ui.timetravel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -42,17 +45,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.paarth.zeitreise.domain.Era
 import com.paarth.zeitreise.domain.MAP_YEARS
 import com.paarth.zeitreise.domain.Realm
+import com.paarth.zeitreise.domain.eraOf
+import com.paarth.zeitreise.domain.greatRealms
 import com.paarth.zeitreise.domain.yearDigits
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
+import com.paarth.zeitreise.ui.displayFontFamily
 import com.paarth.zeitreise.ui.glass.GlassButton
 import com.paarth.zeitreise.ui.glass.GlassPanel
 import com.paarth.zeitreise.ui.glass.GlassSheet
@@ -61,12 +69,24 @@ import com.paarth.zeitreise.ui.glass.SHEET_MAX_WIDTH
 import com.paarth.zeitreise.ui.glass.SheetHeader
 import com.paarth.zeitreise.ui.globe.StoryPanel
 import com.paarth.zeitreise.ui.globe.StoryState
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import zeitreise.shared.generated.resources.Res
 import zeitreise.shared.generated.resources.close_realm
+import zeitreise.shared.generated.resources.era_age_of_discovery
+import zeitreise.shared.generated.resources.era_antiquity
+import zeitreise.shared.generated.resources.era_bronze_age
+import zeitreise.shared.generated.resources.era_cold_war
+import zeitreise.shared.generated.resources.era_first_farmers
+import zeitreise.shared.generated.resources.era_middle_ages
+import zeitreise.shared.generated.resources.era_modern
+import zeitreise.shared.generated.resources.era_old_stone_age
+import zeitreise.shared.generated.resources.era_revolutions
+import zeitreise.shared.generated.resources.era_world_wars
 import zeitreise.shared.generated.resources.realm_in_year
 import zeitreise.shared.generated.resources.realm_part_of
+import zeitreise.shared.generated.resources.realm_try_instead
 import zeitreise.shared.generated.resources.story_retry
 import zeitreise.shared.generated.resources.time_travel_failed
 import zeitreise.shared.generated.resources.time_travel_loading
@@ -77,6 +97,12 @@ import zeitreise.shared.generated.resources.year_ad
 import zeitreise.shared.generated.resources.year_bc
 
 /** Margin around the panel. */
+/** How many great realms a card without an article suggests instead. */
+private const val SUGGESTED_REALMS = 3
+
+/** How long the year takes to roll to a newly picked one. */
+private const val YEAR_ROLL_MILLIS = 600
+
 private val PANEL_MARGIN = 16.dp
 
 /** Padding and row spacing in the year panel. */
@@ -159,6 +185,37 @@ internal fun BoxScope.TimeTravelControls(
             onNextFact = actions.nextFact,
             modifier = Modifier.padding(end = SHEET_BODY_END_PADDING),
         )
+        // A realm without an article is a dead end, so point to the great realms of the same year.
+        val greatRealms = (on.map as? PastMap.Ready)?.map?.greatRealms().orEmpty().filter { it !== realm }
+        if (story == StoryState.NoArticle && greatRealms.isNotEmpty()) {
+            RealmSuggestions(yearText, greatRealms.take(SUGGESTED_REALMS), onSelect = actions.selectRealm)
+        }
+    }
+}
+
+/** A few of the year's great realms to meet instead, as buttons that open them. */
+@Composable
+private fun RealmSuggestions(
+    year: String,
+    realms: List<Realm>,
+    onSelect: (Realm) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(PANEL_SPACING),
+        modifier = modifier.padding(top = PANEL_SPACING),
+    ) {
+        Text(stringResource(Res.string.realm_try_instead, year), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(PANEL_SPACING),
+            verticalArrangement = Arrangement.spacedBy(PANEL_SPACING),
+        ) {
+            realms.forEach { realm ->
+                GlassButton(onClick = { onSelect(realm) }) {
+                    Text(realm.name, style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
     }
 }
 
@@ -193,11 +250,7 @@ private fun YearPanel(state: TimeTravelState.On, actions: TimeTravelActions, mod
             modifier = Modifier.padding(PANEL_PADDING),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = yearLabel(state.year),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.weight(1f),
-                )
+                YearHeading(year = state.year, modifier = Modifier.weight(1f))
                 GlassButton(onClick = actions.returnToToday, prominent = true) {
                     Text(stringResource(Res.string.time_travel_today), style = MaterialTheme.typography.titleMedium)
                 }
@@ -210,6 +263,43 @@ private fun YearPanel(state: TimeTravelState.On, actions: TimeTravelActions, mod
             }
         }
     }
+}
+
+/**
+ * The year in large type, which rolls through the years in between when it changes, so moving the
+ * slider feels like travelling. Below it, the era the year belongs to.
+ */
+@Composable
+private fun YearHeading(year: Int, modifier: Modifier = Modifier) {
+    val rolling by animateIntAsState(targetValue = year, animationSpec = tween(YEAR_ROLL_MILLIS))
+    val yearText = yearLabel(year)
+    Column(modifier = modifier) {
+        Text(
+            text = yearLabel(rolling),
+            style = MaterialTheme.typography.headlineLarge.copy(fontFamily = displayFontFamily()),
+            // Screen readers hear the year it lands on, not every step of the roll.
+            modifier = Modifier.clearAndSetSemantics { contentDescription = yearText },
+        )
+        Text(
+            text = stringResource(eraOf(year).title()),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/** The name of this era. */
+private fun Era.title(): StringResource = when (this) {
+    Era.OldStoneAge -> Res.string.era_old_stone_age
+    Era.FirstFarmers -> Res.string.era_first_farmers
+    Era.BronzeAge -> Res.string.era_bronze_age
+    Era.Antiquity -> Res.string.era_antiquity
+    Era.MiddleAges -> Res.string.era_middle_ages
+    Era.AgeOfDiscovery -> Res.string.era_age_of_discovery
+    Era.Revolutions -> Res.string.era_revolutions
+    Era.WorldWars -> Res.string.era_world_wars
+    Era.ColdWar -> Res.string.era_cold_war
+    Era.Modern -> Res.string.era_modern
 }
 
 /** The map's loading status, or the number of realms once loaded. */

@@ -46,6 +46,16 @@ public enum class GuideNotice {
 }
 
 /**
+ * Whether to tell the user about this notice. A busy or unreachable AI guide is only worth
+ * mentioning when nothing else could be shown, since the story or places from the guidebook and
+ * Wikipedia already say where they came from. A used-up day is always worth knowing about.
+ *
+ * @param hasContent whether a story or places are shown anyway.
+ */
+public fun GuideNotice.isWorthShowing(hasContent: Boolean): Boolean =
+    !hasContent || this == GuideNotice.DailyLimitReached
+
+/**
  * A fact and where it came from.
  *
  * @property fact the fact to show.

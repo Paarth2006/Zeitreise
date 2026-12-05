@@ -252,6 +252,7 @@ The app opens at `http://localhost:8080`. Every push to `main` also publishes th
 * Country, state and province outlines: [Natural Earth](https://www.naturalearthdata.com/), in the public domain.
 * Historical borders: [historical-basemaps](https://github.com/aourednik/historical-basemaps) by André Ourednik and contributors, under the [GNU GPL 3.0](https://www.gnu.org/licenses/gpl-3.0.html). They are downloaded while the app runs and are not part of this repository.
 * Landmark locations and dates, and each country's capitals: [Wikidata](https://www.wikidata.org/), in the public domain (CC0).
+* Display font: [Libre Baskerville](https://github.com/impallari/Libre-Baskerville) by the Libre Baskerville Project Authors, under the [SIL Open Font License 1.1](licenses/LibreBaskerville-OFL.txt).
 * Toolbar icons: [Material Symbols](https://fonts.google.com/icons) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 * Flags: [Wikimedia Commons](https://commons.wikimedia.org/), where most flags are in the public domain. They are downloaded while the app runs and are not part of this repository.
 * Place descriptions and facts: [Wikipedia](https://www.wikipedia.org/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

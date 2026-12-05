@@ -41,6 +41,7 @@ import com.paarth.zeitreise.domain.GuideNotice
 import com.paarth.zeitreise.domain.SourcedFact
 import com.paarth.zeitreise.domain.StorySource
 import com.paarth.zeitreise.domain.WikiArticle
+import com.paarth.zeitreise.domain.isWorthShowing
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
 import com.paarth.zeitreise.ui.glass.GlassButton
@@ -128,7 +129,9 @@ private fun StoryContent(state: StoryState.Ready, onNextFact: () -> Unit, modifi
         )
         TypewriterText(text = shown.fact.text, style = MaterialTheme.typography.bodyLarge)
         if (answer.knownFor.isNotEmpty()) KnownFor(answer.knownFor)
-        answer.notice?.let { notice -> SecondaryText(stringResource(notice.message())) }
+        answer.notice?.takeIf {
+            it.isWorthShowing(hasContent = true)
+        }?.let { SecondaryText(stringResource(it.message())) }
         SecondaryText(stringResource(shown.source.credit()))
         Row(
             horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING),

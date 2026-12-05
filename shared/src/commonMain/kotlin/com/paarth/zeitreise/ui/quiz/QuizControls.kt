@@ -1,17 +1,22 @@
 package com.paarth.zeitreise.ui.quiz
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +37,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -72,6 +83,7 @@ import zeitreise.shared.generated.resources.quiz_score
 import zeitreise.shared.generated.resources.quiz_see_score
 import zeitreise.shared.generated.resources.quiz_show_me
 import zeitreise.shared.generated.resources.quiz_streak
+import zeitreise.shared.generated.resources.quiz_streak_badge
 import zeitreise.shared.generated.resources.quiz_world_in
 import zeitreise.shared.generated.resources.quiz_wrong
 import zeitreise.shared.generated.resources.quiz_wrong_capital
@@ -88,6 +100,17 @@ private val PANEL_CORNER = 32.dp
 
 /** Minimum streak to show a message. */
 private const val STREAK_TO_CHEER = 2
+
+/** How strong and how long the green flash after a right answer is. */
+private const val FLASH_ALPHA = 0.28f
+private const val FLASH_MILLIS = 700
+
+/** How large a right verdict starts before it settles. */
+private const val VERDICT_POP_SCALE = 1.15f
+
+/** Padding inside the streak badge. */
+private val BADGE_PADDING_HORIZONTAL = 10.dp
+private val BADGE_PADDING_VERTICAL = 3.dp
 
 /** Score shares needed for each rank. */
 private const val TRAVELLER_SHARE = 0.7
@@ -148,13 +171,17 @@ internal fun BoxScope.QuizControls(state: QuizState, actions: QuizActions) {
 
 @Composable
 private fun QuizPanel(state: QuizState, actions: QuizActions, modifier: Modifier = Modifier) {
+    val flash = rememberAnswerFeedback((state as? QuizState.Playing)?.round)
     GlassPanel(
         shape = RoundedCornerShape(PANEL_CORNER),
         modifier = modifier.widthIn(max = SHEET_MAX_WIDTH).fillMaxWidth(),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(PANEL_SPACING),
-            modifier = Modifier.padding(PANEL_PADDING),
+            modifier = Modifier
+                // A right answer washes the panel green for a moment.
+                .drawBehind { drawRect(RIGHT_COLOR.copy(alpha = FLASH_ALPHA * flash.value)) }
+                .padding(PANEL_PADDING),
         ) {
             when (state) {
                 QuizState.Off -> Unit
@@ -163,6 +190,29 @@ private fun QuizPanel(state: QuizState, actions: QuizActions, modifier: Modifier
             }
         }
     }
+}
+
+/**
+ * Feedback when [round]'s question is answered: a haptic tap, firm for a right answer and a buzz for
+ * a wrong one, and a flash that fades from 1 to 0 after a right answer.
+ */
+@Composable
+private fun rememberAnswerFeedback(round: QuizRound?): Animatable<Float, AnimationVector1D> {
+    val haptics = LocalHapticFeedback.current
+    val flash = remember { Animatable(0f) }
+    val answered = round?.answered == true
+    LaunchedEffect(round?.number, answered) {
+        if (round == null || !answered) return@LaunchedEffect
+        when {
+            round.isRight -> {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                flash.snapTo(1f)
+                flash.animateTo(0f, tween(FLASH_MILLIS))
+            }
+            round.guess != null -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        }
+    }
+    return flash
 }
 
 /** The current question and, once answered, the result. */
@@ -189,7 +239,13 @@ private fun Question(round: QuizRound, actions: QuizActions) {
     )
     if (round.answered) Verdict(round)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        SecondaryText(stringResource(Res.string.quiz_score, round.score), modifier = Modifier.weight(1f))
+        SecondaryText(stringResource(Res.string.quiz_score, round.score))
+        if (round.streak >=
+            STREAK_TO_CHEER
+        ) {
+            StreakBadge(round.streak, modifier = Modifier.padding(start = PANEL_SPACING))
+        }
+        Spacer(Modifier.weight(1f))
         if (round.answered) {
             GlassButton(onClick = actions.next, prominent = true) {
                 val label = if (round.isLast) Res.string.quiz_see_score else Res.string.quiz_next
@@ -203,9 +259,26 @@ private fun Question(round: QuizRound, actions: QuizActions) {
     }
 }
 
-/** The answer result, announced by screen readers when it appears. */
+/** A small green pill with the current run of right answers, such as "3 in a row!". */
+@Composable
+private fun StreakBadge(streak: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = pluralStringResource(Res.plurals.quiz_streak_badge, streak, streak),
+        style = MaterialTheme.typography.labelLarge,
+        color = Color.White,
+        modifier = modifier
+            .background(RIGHT_COLOR, CircleShape)
+            .padding(horizontal = BADGE_PADDING_HORIZONTAL, vertical = BADGE_PADDING_VERTICAL),
+    )
+}
+
+/** The answer result, announced by screen readers when it appears. A right answer pops in. */
 @Composable
 private fun Verdict(round: QuizRound) {
+    val pop = remember { Animatable(if (round.isRight) VERDICT_POP_SCALE else 1f) }
+    LaunchedEffect(round.number) {
+        if (round.isRight) pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
     val cheer = if (round.isRight && round.streak >= STREAK_TO_CHEER) {
         " ${pluralStringResource(Res.plurals.quiz_streak, round.streak, round.streak)}"
     } else {
@@ -216,7 +289,13 @@ private fun Verdict(round: QuizRound) {
         text = text,
         style = MaterialTheme.typography.bodyLarge,
         color = if (round.isRight) RIGHT_COLOR else WRONG_COLOR,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            }
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

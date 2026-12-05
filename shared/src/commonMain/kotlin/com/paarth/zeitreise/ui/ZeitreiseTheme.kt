@@ -6,8 +6,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.Font
+import zeitreise.shared.generated.resources.Res
+import zeitreise.shared.generated.resources.libre_baskerville
 
 /** The dark background behind the globe. */
 private val NIGHT_SKY = Color(0xFF070B14)
@@ -53,4 +58,17 @@ public fun ZeitreiseTheme(content: @Composable () -> Unit): Unit = MaterialTheme
     colorScheme = ZEITREISE_COLORS,
     typography = ZEITREISE_TYPOGRAPHY,
     content = content,
+)
+
+/**
+ * The serif for the app's name and the Time Travel year, which gives them the feel of an old atlas.
+ * Libre Baskerville, bundled under the SIL Open Font License.
+ */
+@Composable
+internal fun displayFontFamily(): FontFamily = FontFamily(
+    Font(
+        resource = Res.font.libre_baskerville,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Bold.weight)),
+    ),
 )
