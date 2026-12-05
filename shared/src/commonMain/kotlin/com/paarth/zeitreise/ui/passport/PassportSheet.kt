@@ -44,6 +44,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -53,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -128,6 +132,13 @@ private val STAMP_INKS = listOf(
 /** Size of the home country's flag, and width of the line the name is written on. */
 private val HOME_FLAG = DpSize(24.dp, 16.dp)
 private val NAME_LINE = 1.dp
+
+/** The pencil beside the name: its size, line width, padding, gap, and the length of the line under its tip. */
+private val PENCIL_SIZE = 14.dp
+private val PENCIL_STROKE = 1.5.dp
+private val PENCIL_PADDING = 8.dp
+private val PENCIL_GAP = 4.dp
+private const val PENCIL_BASE = 0.45f
 
 /** The arrow next to the home country: its size, line width, and how far its point is from the sides. */
 private val CHEVRON_SIZE = 10.dp
@@ -285,39 +296,69 @@ private fun NameField(holder: String, onRename: (String) -> Unit) {
     val focusManager = LocalFocusManager.current
     val secondary = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA)
     val label = stringResource(Res.string.passport_holder)
-    Box(
+    val focus = remember { FocusRequester() }
+    var editing by remember { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PENCIL_GAP),
         modifier = Modifier.fillMaxWidth().drawBehind {
             val y = size.height - NAME_LINE.toPx() / 2
             drawLine(secondary, Offset(0f, y), Offset(size.width, y), NAME_LINE.toPx())
         },
     ) {
-        if (name.isEmpty()) {
-            Text(
-                text = stringResource(Res.string.passport_holder_hint),
-                style = MaterialTheme.typography.titleMedium,
-                color = secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Box(modifier = Modifier.weight(1f)) {
+            if (name.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.passport_holder_hint),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = name,
+                onValueChange = { typed ->
+                    name = typed.take(MAX_HOLDER_LENGTH)
+                    onRename(name)
+                },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                // No autocorrect: it would turn a name like Paarth into "Party".
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus)
+                    .onFocusChanged { editing = it.isFocused }
+                    .semantics { contentDescription = label },
             )
         }
-        BasicTextField(
-            value = name,
-            onValueChange = { typed ->
-                name = typed.take(MAX_HOLDER_LENGTH)
-                onRename(name)
-            },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            // No autocorrect: it would turn a name like Paarth into "Party".
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        )
+        // A pencil says the name can be typed in; it steps aside while typing.
+        if (!editing) Pencil(tint = MaterialTheme.colorScheme.primary, onClick = { focus.requestFocus() })
+    }
+}
+
+/** A small pencil that puts the cursor in the name field. Screen readers already know the field, so it's silent. */
+@Composable
+private fun Pencil(tint: Color, onClick: () -> Unit) {
+    Canvas(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {}
+            .padding(PENCIL_PADDING)
+            .size(PENCIL_SIZE),
+    ) {
+        val stroke = PENCIL_STROKE.toPx()
+        val tip = Offset(stroke, size.height - stroke)
+        val end = Offset(size.width - stroke, stroke)
+        drawLine(tint, tip, end, stroke * 2, StrokeCap.Round)
+        drawLine(tint, tip, tip + Offset(size.width * PENCIL_BASE, 0f), stroke, StrokeCap.Round)
     }
 }
 

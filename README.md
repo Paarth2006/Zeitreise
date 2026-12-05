@@ -86,25 +86,25 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 ## Screenshots
 
 <p align="center">
-  <img src="App_ScreenShots/Welcome_Screen_v2.png" alt="Welcome screen" width="25%"/>
-  <img src="App_ScreenShots/Home_Country_Screen.png" alt="Picking a home country" width="25%"/>
-  <img src="App_ScreenShots/Onboarding_Hint_Screen_v2.png" alt="Onboarding hint" width="25%"/>
+  <img src="App_ScreenShots/Welcome_Screen_v3.png" alt="Welcome screen" width="25%"/>
+  <img src="App_ScreenShots/Home_Country_Screen_v2.png" alt="Picking a home country" width="25%"/>
+  <img src="App_ScreenShots/Onboarding_Tour_Screen.png" alt="The guided tour" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Globe_Screen_v2.png" alt="The globe" width="25%"/>
-  <img src="App_ScreenShots/Country_Screen_v2.png" alt="A country's sheet" width="25%"/>
-  <img src="App_ScreenShots/State_Screen.png" alt="Places to visit in a state" width="25%"/>
+  <img src="App_ScreenShots/Globe_Screen_v3.png" alt="The globe" width="25%"/>
+  <img src="App_ScreenShots/Country_Screen_v3.png" alt="A country's sheet" width="25%"/>
+  <img src="App_ScreenShots/State_Screen_v2.png" alt="Places to visit in a state" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Time_Travel_Screen.png" alt="Time Travel in 1492" width="25%"/>
-  <img src="App_ScreenShots/Past_Quiz_Screen.png" alt="A quiz question about the past" width="25%"/>
+  <img src="App_ScreenShots/Time_Travel_Screen_v2.png" alt="Time Travel in 1492" width="25%"/>
+  <img src="App_ScreenShots/Quiz_Screen_v2.png" alt="A quiz question" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Passport_Screen.png" alt="The passport" width="25%"/>
-  <img src="App_ScreenShots/About_Screen_v2.png" alt="About and account" width="25%"/>
+  <img src="App_ScreenShots/Passport_Screen_v2.png" alt="The passport" width="25%"/>
+  <img src="App_ScreenShots/About_Screen_v3.png" alt="About and account" width="25%"/>
 </p>
 
 ## Technical Implementation

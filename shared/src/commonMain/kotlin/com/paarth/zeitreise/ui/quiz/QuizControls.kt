@@ -12,7 +12,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -44,12 +47,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.domain.Country
+import com.paarth.zeitreise.domain.QuizOutcome
 import com.paarth.zeitreise.domain.QuizRound
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
@@ -70,6 +76,7 @@ import zeitreise.shared.generated.resources.quiz_new_best
 import zeitreise.shared.generated.resources.quiz_next
 import zeitreise.shared.generated.resources.quiz_play_again
 import zeitreise.shared.generated.resources.quiz_progress
+import zeitreise.shared.generated.resources.quiz_progress_description
 import zeitreise.shared.generated.resources.quiz_rank_beginner
 import zeitreise.shared.generated.resources.quiz_rank_explorer
 import zeitreise.shared.generated.resources.quiz_rank_perfect
@@ -84,6 +91,7 @@ import zeitreise.shared.generated.resources.quiz_see_score
 import zeitreise.shared.generated.resources.quiz_show_me
 import zeitreise.shared.generated.resources.quiz_streak
 import zeitreise.shared.generated.resources.quiz_streak_badge
+import zeitreise.shared.generated.resources.quiz_tap_hint
 import zeitreise.shared.generated.resources.quiz_world_in
 import zeitreise.shared.generated.resources.quiz_wrong
 import zeitreise.shared.generated.resources.quiz_wrong_capital
@@ -97,6 +105,12 @@ private val PANEL_SPACING = 12.dp
 
 /** Corner radius of the quiz panel. */
 private val PANEL_CORNER = 32.dp
+
+/** Size of and gap between the progress dots, the ring width of the current one, and the faintness of those to come. */
+private val DOT_SIZE = 10.dp
+private val DOT_GAP = 6.dp
+private val DOT_RING = 2.dp
+private const val PENDING_DOT_ALPHA = 0.15f
 
 /** Minimum streak to show a message. */
 private const val STREAK_TO_CHEER = 2
@@ -237,12 +251,11 @@ private fun Question(round: QuizRound, actions: QuizActions) {
         closeLabel = stringResource(Res.string.quiz_close),
         onClose = actions.stop,
     )
-    if (round.answered) Verdict(round)
+    ProgressDots(round)
+    if (round.answered) Verdict(round) else SecondaryText(stringResource(Res.string.quiz_tap_hint))
     Row(verticalAlignment = Alignment.CenterVertically) {
         SecondaryText(stringResource(Res.string.quiz_score, round.score))
-        if (round.streak >=
-            STREAK_TO_CHEER
-        ) {
+        if (round.streak >= STREAK_TO_CHEER) {
             StreakBadge(round.streak, modifier = Modifier.padding(start = PANEL_SPACING))
         }
         Spacer(Modifier.weight(1f))
@@ -257,6 +270,38 @@ private fun Question(round: QuizRound, actions: QuizActions) {
             }
         }
     }
+}
+
+/**
+ * One dot per question: green for right, red for wrong, grey for shown answers, a ring for the
+ * current question and a faint dot for those still to come.
+ */
+@Composable
+private fun ProgressDots(round: QuizRound, modifier: Modifier = Modifier) {
+    val pending = MaterialTheme.colorScheme.onSurface.copy(alpha = PENDING_DOT_ALPHA)
+    val skipped = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA)
+    val current = MaterialTheme.colorScheme.primary
+    val description = stringResource(Res.string.quiz_progress_description, round.number + 1, round.length, round.score)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(DOT_GAP),
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+    ) {
+        repeat(round.length) { index ->
+            val outcome = round.outcomes.getOrNull(index)
+            val dot = Modifier.size(DOT_SIZE)
+            when {
+                outcome != null -> Box(dot.background(outcome.color(skipped), CircleShape))
+                index == round.number -> Box(dot.border(DOT_RING, current, CircleShape))
+                else -> Box(dot.background(pending, CircleShape))
+            }
+        }
+    }
+}
+
+private fun QuizOutcome.color(skipped: Color) = when (this) {
+    QuizOutcome.Right -> RIGHT_COLOR
+    QuizOutcome.Wrong -> WRONG_COLOR
+    QuizOutcome.Skipped -> skipped
 }
 
 /** A small green pill with the current run of right answers, such as "3 in a row!". */
@@ -288,7 +333,12 @@ private fun Verdict(round: QuizRound) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyLarge,
-        color = if (round.isRight) RIGHT_COLOR else WRONG_COLOR,
+        // Only a real wrong guess is red; a revealed answer is just information.
+        color = when {
+            round.isRight -> RIGHT_COLOR
+            round.guess != null -> WRONG_COLOR
+            else -> MaterialTheme.colorScheme.onSurface
+        },
         modifier = Modifier
             .graphicsLayer {
                 scaleX = pop.value

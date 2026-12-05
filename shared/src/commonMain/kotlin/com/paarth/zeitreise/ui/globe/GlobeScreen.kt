@@ -536,6 +536,7 @@ private fun BoxScope.Controls(
                 state = places.explore,
                 onExplore = { actions.explore(country, state.selectedSubdivision) },
                 modifier = bodyModifier,
+                onOpenPlace = actions::showPin,
             )
         }
     }

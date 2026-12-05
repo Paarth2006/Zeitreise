@@ -87,6 +87,15 @@ class QuizRoundTest {
     }
 
     @Test
+    fun remembersHowEachQuestionWent() {
+        val three =
+            QuizRound(questions = listOf(QuizQuestion(westland), QuizQuestion(eastland), QuizQuestion(westland)))
+        val played = three.answer(westland).next().answer(westland).next().answer(null)
+
+        assertEquals(listOf(QuizOutcome.Right, QuizOutcome.Wrong, QuizOutcome.Skipped), played.outcomes)
+    }
+
+    @Test
     fun cannotSkipAQuestionWithoutAnsweringIt() {
         assertFailsWith<IllegalStateException> { round.next() }
     }

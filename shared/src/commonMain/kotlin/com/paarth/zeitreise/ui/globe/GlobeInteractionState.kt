@@ -206,7 +206,8 @@ internal class GlobeInteractionState(start: GeoPoint? = null) {
 
     /** Flies back out to show the whole globe, turned so [facing] is in the middle if it's given. */
     fun flyToWholeGlobe(facing: GeoPoint? = null) {
-        if (facing == null && camera.zoom == MIN_ZOOM) return
+        // Still flies when only the lift is off, so the globe settles back into the middle.
+        if (facing == null && camera.zoom == MIN_ZOOM && lift == RESTING_LIFT) return
         onPressed()
         val to = facing?.let { camera.pointingAt(it, zoom = MIN_ZOOM) } ?: camera.copy(zoom = MIN_ZOOM)
         flight = Flight(from = camera, to = to, fromLift = lift, toLift = RESTING_LIFT)

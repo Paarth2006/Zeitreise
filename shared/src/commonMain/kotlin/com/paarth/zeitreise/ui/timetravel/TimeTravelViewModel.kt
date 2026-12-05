@@ -63,8 +63,7 @@ public class TimeTravelViewModel(
                 .distinctUntilChanged()
             combine(realm, storyRetries) { selection, _ -> selection }.collectLatest { selection ->
                 val place = selection?.let { (selected, year) -> selected?.guidePlace(year) }
-                _story.value = if (place == null) StoryState.Idle else StoryState.Loading
-                _story.value = storyTeller.storyFor(place)
+                storyTeller.storiesFor(place).collect { _story.value = it }
             }
         }
     }

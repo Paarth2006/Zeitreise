@@ -28,6 +28,8 @@
     <string name="about_credit_ai">With a Gemini API key, the AI guide writes its stories from the Wikipedia article alone.</string>
     <string name="about_credit_natural_earth">Country, state and province outlines: Natural Earth, in the public domain.</string>
     <string name="about_close">Close About</string>
+    <string name="story_asking_ai">The AI guide is writing its own story…</string>
+    <string name="story_ai_added">The AI guide added a story</string>
     <string name="story_loading">Reading up on this place…</string>
     <string name="story_known_for">Known for</string>
     <string name="story_source_ai">Written by the AI guide from Wikipedia (CC BY-SA)</string>
@@ -46,8 +48,8 @@
     <string name="explore_loading">Finding places worth a visit…</string>
     <string name="explore_loading_slow">Still searching Wikipedia. The first search for a place can take a few seconds…</string>
     <plurals name="explore_found">
-        <item quantity="one">%1$d place pinned on the globe. Tap it to open it.</item>
-        <item quantity="other">%1$d places pinned on the globe. Tap a pin to open it.</item>
+        <item quantity="one">%1$d place pinned on the globe. Tap its pin or its name to open it.</item>
+        <item quantity="other">%1$d places pinned on the globe. Tap a pin or a name to open one.</item>
     </plurals>
     <string name="explore_none">The guide has no places to suggest here yet.</string>
     <string name="explore_failed">Couldn’t reach Wikipedia to check the places.</string>
@@ -58,6 +60,7 @@
     <string name="place_facts_loading">Reading up on this place…</string>
     <string name="place_close">Back to the country</string>
     <string name="place_pin">%1$s, pinned on the globe</string>
+    <string name="time_travel_jump_rome">Ancient Rome</string>
     <string name="time_travel_today">Today</string>
     <string name="time_travel_year">Year</string>
     <string name="time_travel_loading">Unrolling the map of %1$s…</string>
@@ -74,6 +77,8 @@
     <string name="about_credit_history">Historical borders: historical-basemaps by André Ourednik and contributors, under the GNU GPL 3.0. They are downloaded while the app runs and are not part of it.</string>
     <string name="quiz_find">Find %1$s</string>
     <string name="quiz_world_in">The world in %1$s</string>
+    <string name="quiz_tap_hint">Tap it on the globe, or tap Show me to see the answer.</string>
+    <string name="quiz_progress_description">Question %1$d of %2$d, %3$d right so far</string>
     <string name="quiz_progress">Question %1$d of %2$d · %3$s</string>
     <string name="quiz_close">End the quiz</string>
     <string name="quiz_show_me">Show me</string>

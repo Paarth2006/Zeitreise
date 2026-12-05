@@ -11,6 +11,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Velocity
@@ -36,6 +37,8 @@ private data class PressOutcome(val travelled: Boolean, val velocity: Velocity)
  * @param onScrolled the mouse wheel moved by this many notches.
  * @param onReleased a drag ended at this velocity, in pixels per second.
  * @param onTapped the globe was tapped at this position in the layout.
+ * @param onHovered a mouse pointer moved to this position without pressing, or `null` when it left
+ *   or pressed. Touch input never hovers.
  */
 internal fun Modifier.globeGestures(
     onPressed: () -> Unit,
@@ -44,6 +47,7 @@ internal fun Modifier.globeGestures(
     onScrolled: (Float) -> Unit,
     onReleased: (Velocity) -> Unit,
     onTapped: (Offset) -> Unit,
+    onHovered: (Offset?) -> Unit = {},
 ): Modifier = this
     .pointerInput(Unit) {
         awaitEachGesture {
@@ -57,6 +61,10 @@ internal fun Modifier.globeGestures(
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
+                val hovered = event.hoverPosition()
+                if (hovered != null || event.type == PointerEventType.Exit || event.type == PointerEventType.Press) {
+                    onHovered(hovered)
+                }
                 val notches = when (event.type) {
                     PointerEventType.Scroll ->
                         event.changes.fold(0f) { total, change -> total + change.scrollDelta.y }
@@ -69,6 +77,11 @@ internal fun Modifier.globeGestures(
             }
         }
     }
+
+/** The mouse pointer's position if this event moves it without pressing, otherwise `null`. */
+private fun PointerEvent.hoverPosition(): Offset? = changes.singleOrNull()
+    ?.takeIf { type == PointerEventType.Move && it.type == PointerType.Mouse && !it.pressed }
+    ?.position
 
 /**
  * Tracks one press until all fingers lift, reporting drags and pinches as they happen. Small

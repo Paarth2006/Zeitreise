@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -176,6 +178,7 @@ internal fun GlobeView(
     // No idle drift during a quiz, so the globe stays where the user left it.
     CameraDriver(state, focus, drifting = focus == null && quiz == null, showcase = showcase)
     val pinDrop = rememberPinDrop(pins)
+    val (hover, onHovered) = rememberGlobeHover(state, content.countries, enabled = past == null && quiz == null)
     val callbacks = TapCallbacks(onSelectCountry, onSelectSubdivision, onSelectRealm, onSelectPin, state::flyToFrame)
     val routeTap = rememberTapRouter(TapTargets(content, past, pins, openPin, callbacks))
     // The gesture handler is set up once, so it needs the latest callback through this.
@@ -198,7 +201,9 @@ internal fun GlobeView(
                     currentOnTurned()
                 },
                 onTapped = { position -> routeTap(position, state.projection()) },
-            ),
+                onHovered = onHovered,
+            )
+            .pointerHoverIcon(if (hover.country != null) PointerIcon.Hand else PointerIcon.Default),
     ) {
         drawStars(starfield, palette)
         val projection = state.projection()
@@ -216,6 +221,7 @@ internal fun GlobeView(
         }
         drawLight(projection, palette)
         drawLandmarkPins(pins, projection, openPin, pinDrop)
+        hover.draw(this, geometry, projection, content.selected)
     }
 }
 

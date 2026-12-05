@@ -118,4 +118,22 @@ class FallbackGuideRepositoryTest {
 
         assertEquals(ARTICLE, answer?.article)
     }
+
+    @Test
+    fun hasAQuickStoryFromTheGuidebookWithoutAskingTheAi() = runTest {
+        val ai = FakeGuide(AI_STORY)
+
+        val quick = FallbackGuideRepository(FakeWikipedia, { ai }, FakeGuide(CURATED_STORY)).quickStoryFor(PLACE)
+
+        assertEquals(StorySource.Curated, quick?.facts?.first()?.source)
+        assertEquals(0, ai.calls)
+    }
+
+    @Test
+    fun hasNoQuickStoryWhenThereIsNoAiToWaitFor() = runTest {
+        val repository =
+            FallbackGuideRepository(FakeWikipedia, aiGuide = { null }, demoGuide = FakeGuide(CURATED_STORY))
+
+        assertNull(repository.quickStoryFor(PLACE))
+    }
 }

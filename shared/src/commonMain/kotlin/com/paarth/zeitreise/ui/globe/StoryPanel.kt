@@ -1,6 +1,7 @@
 package com.paarth.zeitreise.ui.globe
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,7 +50,9 @@ import com.paarth.zeitreise.ui.glass.GlassButton
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import zeitreise.shared.generated.resources.Res
+import zeitreise.shared.generated.resources.story_ai_added
 import zeitreise.shared.generated.resources.story_ai_unavailable
+import zeitreise.shared.generated.resources.story_asking_ai
 import zeitreise.shared.generated.resources.story_daily_limit
 import zeitreise.shared.generated.resources.story_did_you_know
 import zeitreise.shared.generated.resources.story_failed
@@ -79,6 +83,9 @@ private val LOADING_INDICATOR_STROKE = 2.dp
 
 /** Opacity of the "known for" chips' background. */
 private const val CHIP_ALPHA = 0.07f
+
+/** How long the note that the AI guide added a story stays, in milliseconds. */
+private const val AI_ADDED_NOTE_MILLIS = 4_000L
 
 /** Total time of the typing animation, in milliseconds. */
 private const val TYPE_DURATION_MILLIS = 1_400L
@@ -132,7 +139,11 @@ private fun StoryContent(state: StoryState.Ready, onNextFact: () -> Unit, modifi
         answer.notice?.takeIf {
             it.isWorthShowing(hasContent = true)
         }?.let { SecondaryText(stringResource(it.message())) }
-        SecondaryText(stringResource(shown.source.credit()))
+        // One block, so the status line adds no gap when it's empty.
+        Column {
+            SecondaryText(stringResource(shown.source.credit()))
+            AiStatus(state)
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING),
             modifier = Modifier.fillMaxWidth().padding(top = CHIP_SPACING),
@@ -145,6 +156,37 @@ private fun StoryContent(state: StoryState.Ready, onNextFact: () -> Unit, modifi
                     ButtonLabel(stringResource(Res.string.story_next_fact))
                 }
             }
+        }
+    }
+}
+
+/**
+ * While a quick story is shown, a line saying the AI guide is still writing. When its story
+ * replaces the quick one, a note says so for a few seconds.
+ */
+@Composable
+private fun AiStatus(state: StoryState.Ready, modifier: Modifier = Modifier) {
+    var wasAsking by remember { mutableStateOf(state.stillAsking) }
+    var justAdded by remember { mutableStateOf(false) }
+    LaunchedEffect(state.stillAsking) {
+        val arrived = wasAsking && !state.stillAsking && state.fact.source == StorySource.Ai
+        wasAsking = state.stillAsking
+        if (arrived) {
+            justAdded = true
+            delay(AI_ADDED_NOTE_MILLIS)
+            justAdded = false
+        }
+    }
+    Column(modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        AnimatedVisibility(visible = state.stillAsking, enter = fadeIn(), exit = fadeOut()) {
+            LoadingLine(text = stringResource(Res.string.story_asking_ai))
+        }
+        AnimatedVisibility(visible = justAdded, enter = fadeIn(), exit = fadeOut()) {
+            Text(
+                text = stringResource(Res.string.story_ai_added),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -198,7 +240,7 @@ private fun TypewriterText(text: String, style: TextStyle, modifier: Modifier = 
 }
 
 @Composable
-private fun LoadingLine(modifier: Modifier = Modifier) {
+private fun LoadingLine(modifier: Modifier = Modifier, text: String = stringResource(Res.string.story_loading)) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(STORY_SPACING),
@@ -208,7 +250,7 @@ private fun LoadingLine(modifier: Modifier = Modifier) {
             strokeWidth = LOADING_INDICATOR_STROKE,
             modifier = Modifier.size(LOADING_INDICATOR_SIZE),
         )
-        SecondaryText(stringResource(Res.string.story_loading))
+        SecondaryText(text)
     }
 }
 

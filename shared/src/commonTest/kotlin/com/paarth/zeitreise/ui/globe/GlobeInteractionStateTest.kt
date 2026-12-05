@@ -16,6 +16,9 @@ private const val MOMENT = 0.05f
 /** Longer than any flight or fling takes to settle, in seconds. */
 private const val LONG_ENOUGH = 5f
 
+/** So big that framing it needs no zoom, leaving only the globe's lift to undo. */
+private val HEMISPHERE = GeoCap(GeoPoint(latitude = 0.0, longitude = 0.0), radiusDegrees = 90.0)
+
 private val PERU = GeoCap(GeoPoint(latitude = -9.0, longitude = -75.0), radiusDegrees = 10.0)
 
 class GlobeInteractionStateTest {
@@ -109,5 +112,17 @@ class GlobeInteractionStateTest {
         val wholeGlobe = GlobeInteractionState(start = home).camera
         assertEquals(home, state.camera.center)
         assertEquals(wholeGlobe.zoom, state.camera.zoom)
+    }
+
+    @Test
+    fun settlesBackIntoTheMiddleWhenAlreadyZoomedOut() {
+        val resting = GlobeInteractionState().apply { viewport = state.viewport }.projection().centerY
+        state.flyToFrame(HEMISPHERE)
+        state.advance(seconds = LONG_ENOUGH, idle = false)
+
+        state.flyToWholeGlobe()
+        state.advance(seconds = LONG_ENOUGH, idle = false)
+
+        assertEquals(resting, state.projection().centerY)
     }
 }

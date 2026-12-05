@@ -49,6 +49,18 @@ internal fun pastQuestion(map: HistoricalMap, random: Random): QuizQuestion? = m
     .randomOrNull(random)
     ?.let { QuizQuestion(it, map = map) }
 
+/** How one question of a round went. */
+public enum class QuizOutcome {
+    /** The right country or realm was tapped. */
+    Right,
+
+    /** A different one was tapped. */
+    Wrong,
+
+    /** The player asked to be shown the answer without guessing. */
+    Skipped,
+}
+
 /**
  * One round of the quiz and the player's progress.
  *
@@ -60,6 +72,7 @@ internal fun pastQuestion(map: HistoricalMap, random: Random): QuizQuestion? = m
  * @property streak correct answers in a row, up to the last answer.
  * @property answered whether the current question was answered or skipped.
  * @property guess the country or realm tapped for the current question, or `null` if not answered or skipped.
+ * @property outcomes how each answered question went, in order, including the current one once answered.
  */
 public data class QuizRound(
     val questions: List<QuizQuestion>,
@@ -69,6 +82,7 @@ public data class QuizRound(
     val streak: Int = 0,
     val answered: Boolean = false,
     val guess: Territory? = null,
+    val outcomes: List<QuizOutcome> = emptyList(),
 ) {
     init {
         require(questions.isNotEmpty()) { "A quiz round needs at least one question" }
@@ -100,6 +114,11 @@ public data class QuizRound(
             guess = guess,
             score = if (right) score + 1 else score,
             streak = if (right) streak + 1 else 0,
+            outcomes = outcomes + when {
+                right -> QuizOutcome.Right
+                guess != null -> QuizOutcome.Wrong
+                else -> QuizOutcome.Skipped
+            },
         )
     }
 

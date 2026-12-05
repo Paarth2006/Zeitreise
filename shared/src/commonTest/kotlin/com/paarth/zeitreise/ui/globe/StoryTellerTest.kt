@@ -9,6 +9,8 @@ import com.paarth.zeitreise.domain.SourcedFact
 import com.paarth.zeitreise.domain.StorySource
 import com.paarth.zeitreise.domain.WikiArticle
 import com.russhwolf.settings.MapSettings
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +31,20 @@ private class FakeGuideRepository(private val answer: GuideAnswer?, private val 
         failure?.let { throw it }
         return answer
     }
+}
+
+private val QUICK = ANSWER.copy(facts = listOf(SourcedFact(GuideFact(text = "Quick"), StorySource.Curated)))
+
+/** A guide whose full story takes [delayMillis] and fails with [failure] if set, with a quick story meanwhile. */
+private class SlowGuideRepository(private val delayMillis: Long, private val failure: Exception? = null) :
+    GuideRepository {
+    override suspend fun storyFor(place: GuidePlace): GuideAnswer {
+        delay(delayMillis)
+        failure?.let { throw it }
+        return ANSWER
+    }
+
+    override suspend fun quickStoryFor(place: GuidePlace): GuideAnswer = QUICK
 }
 
 class StoryTellerTest {
@@ -67,5 +83,32 @@ class StoryTellerTest {
         val down = FakeGuideRepository(answer = null, failure = IllegalStateException("Wikipedia is down"))
 
         assertEquals(StoryState.Failed, StoryTeller(down, cursor).storyFor(PLACE))
+    }
+
+    @Test
+    fun showsAQuickStoryWhileTheFullOneIsSlow() = runTest {
+        val states = StoryTeller(SlowGuideRepository(delayMillis = 5_000), cursor).storiesFor(PLACE).toList()
+
+        assertEquals(StoryState.Loading, states[0])
+        assertEquals(StoryState.Ready(QUICK, stillAsking = true), states[1])
+        assertEquals("One", assertIs<StoryState.Ready>(states[2]).fact.fact.text)
+        assertEquals(3, states.size)
+    }
+
+    @Test
+    fun skipsTheQuickStoryWhenTheFullOneIsFast() = runTest {
+        val states = StoryTeller(SlowGuideRepository(delayMillis = 100), cursor).storiesFor(PLACE).toList()
+
+        assertEquals(2, states.size)
+        assertEquals("One", assertIs<StoryState.Ready>(states[1]).fact.fact.text)
+    }
+
+    @Test
+    fun keepsTheQuickStoryWhenTheFullOneFails() = runTest {
+        val slowAndBroken = SlowGuideRepository(delayMillis = 5_000, failure = IllegalStateException("Down"))
+
+        val last = StoryTeller(slowAndBroken, cursor).storiesFor(PLACE).toList().last()
+
+        assertEquals(StoryState.Ready(QUICK, stillAsking = false), last)
     }
 }
