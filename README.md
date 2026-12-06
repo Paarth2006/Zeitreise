@@ -97,18 +97,18 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 
 <p align="center">
   <img src="App_ScreenShots/Globe_Screen_v4.png" alt="The globe" width="25%"/>
-  <img src="App_ScreenShots/Country_Screen_v3.png" alt="A country's sheet" width="25%"/>
-  <img src="App_ScreenShots/State_Screen_v2.png" alt="Places to visit in a state" width="25%"/>
+  <img src="App_ScreenShots/Country_Screen_v4.png" alt="A country's sheet" width="25%"/>
+  <img src="App_ScreenShots/State_Screen_v3.png" alt="Places to visit in a state" width="25%"/>
 </p>
 
 <p align="center">
   <img src="App_ScreenShots/Time_Travel_Screen_v3.png" alt="Time Travel in 1492" width="25%"/>
-  <img src="App_ScreenShots/Quiz_Screen_v2.png" alt="A quiz question" width="25%"/>
+  <img src="App_ScreenShots/Quiz_Screen_v3.png" alt="A quiz question" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Passport_Screen_v2.png" alt="The passport" width="25%"/>
-  <img src="App_ScreenShots/About_Screen_v3.png" alt="About and account" width="25%"/>
+  <img src="App_ScreenShots/Passport_Screen_v3.png" alt="The passport" width="25%"/>
+  <img src="App_ScreenShots/About_Screen_v4.png" alt="About and account" width="25%"/>
 </p>
 
 ## Technical Implementation
@@ -146,7 +146,7 @@ The hardest part was trust. A language model will happily invent a place and its
 * For places to visit, the AI returns only names and Wikipedia titles, never coordinates or pictures. Each title is checked against Wikipedia, which supplies the location and photo, and anything that doesn't resolve is dropped.
 * Every story is written from the Wikipedia article, which is passed into the prompt.
 * Countries and states are matched to their articles through their Wikidata IDs, not by the AI's guess.
-* Every answer is cached and each tap makes at most one request. On top of that, the app keeps its own budget for the free tier: at most 4 requests a minute and 20 a day, counted on the device and kept across restarts, with the day reset at midnight Pacific time like Google's. If Gemini still answers with a quota error, the app pauses for a minute, or until tomorrow for the daily quota. When Gemini's main model is overloaded, the app tries a lighter one (Gemini 3.1 Flash-Lite) once, counted against the same budget. Whenever the guide still can't answer, the app falls back to the Wikipedia story with a friendly message.
+* Every answer is cached and each tap makes at most one request. On top of that, the app keeps its own budget for the free tier: at most 4 requests a minute and 20 a day, counted on the device and kept across restarts, with the day reset at midnight Pacific time like Google's. If Gemini still answers with a quota error, the app pauses for a minute, or until tomorrow for the daily quota. The guide uses Gemini 3.5 Flash-Lite, which answers in about two seconds. Each request may take at most 15 seconds; when the model is overloaded or too slow, the app tries Gemini 3.1 Flash-Lite once, counted against the same budget. Whenever the guide still can't answer, the app falls back to the Wikipedia story with a friendly message.
 * A key can be pasted into the About card at runtime, so the AI guide also works on the hosted website. It is kept only on that device, never synced, and sent only to Google.
 
 Without a key, a demo guide serves bundled stories and places for ten countries, so anyone can run the app straight from the repository.

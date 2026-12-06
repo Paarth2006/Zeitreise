@@ -29,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
-import com.paarth.zeitreise.ui.glass.DarkGlass
 import com.paarth.zeitreise.ui.glass.GlassButton
 import com.paarth.zeitreise.ui.glass.GlassPanel
 import org.jetbrains.compose.resources.StringResource
@@ -77,43 +76,41 @@ internal fun TourCard(
 ) {
     val (title, body) = step.stop.text()
     val isLast = step.stop == TourStop.entries.last()
-    DarkGlass {
-        GlassPanel(shape = RoundedCornerShape(CARD_CORNER), modifier = modifier) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(CARD_SPACING),
-                modifier = Modifier.padding(CARD_PADDING).semantics { liveRegion = LiveRegionMode.Polite },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(Res.string.tour_progress, step.stop.ordinal + 1, TourStop.entries.size),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA),
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (step.stop == TourStop.Passport) PassportStamp()
-                }
+    GlassPanel(shape = RoundedCornerShape(CARD_CORNER), modifier = modifier) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(CARD_SPACING),
+            modifier = Modifier.padding(CARD_PADDING).semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(title),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
+                    text = stringResource(Res.string.tour_progress, step.stop.ordinal + 1, TourStop.entries.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = SECONDARY_TEXT_ALPHA),
+                    modifier = Modifier.weight(1f),
                 )
-                Text(text = stringResource(body), style = MaterialTheme.typography.bodyLarge)
-                Row(modifier = Modifier.fillMaxWidth().padding(top = CARD_SPACING)) {
-                    if (!isLast) {
-                        GlassButton(onClick = onSkip) {
-                            Text(stringResource(Res.string.tour_skip), style = MaterialTheme.typography.titleMedium)
-                        }
+                if (step.stop == TourStop.Passport) PassportStamp()
+            }
+            Text(
+                text = stringResource(title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(text = stringResource(body), style = MaterialTheme.typography.bodyLarge)
+            Row(modifier = Modifier.fillMaxWidth().padding(top = CARD_SPACING)) {
+                if (!isLast) {
+                    GlassButton(onClick = onSkip) {
+                        Text(stringResource(Res.string.tour_skip), style = MaterialTheme.typography.titleMedium)
                     }
-                    // Keeps Next on the right edge, also on the last card where Skip is gone.
-                    Spacer(Modifier.weight(1f))
-                    GlassButton(onClick = onNext, prominent = true) {
-                        val label = when {
-                            !isLast -> Res.string.tour_next
-                            step.replay -> Res.string.tour_done
-                            else -> Res.string.tour_start_exploring
-                        }
-                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                }
+                // Keeps Next on the right edge, also on the last card where Skip is gone.
+                Spacer(Modifier.weight(1f))
+                GlassButton(onClick = onNext, prominent = true) {
+                    val label = when {
+                        !isLast -> Res.string.tour_next
+                        step.replay -> Res.string.tour_done
+                        else -> Res.string.tour_start_exploring
                     }
+                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

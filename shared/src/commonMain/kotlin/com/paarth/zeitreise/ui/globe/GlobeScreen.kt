@@ -64,7 +64,6 @@ import com.paarth.zeitreise.ui.explore.LandmarkCard
 import com.paarth.zeitreise.ui.explore.PlaceSheet
 import com.paarth.zeitreise.ui.explore.about
 import com.paarth.zeitreise.ui.explore.landmarksIn
-import com.paarth.zeitreise.ui.glass.DarkGlass
 import com.paarth.zeitreise.ui.glass.LocalGlassBackdrop
 import com.paarth.zeitreise.ui.glass.SHEET_BODY_END_PADDING
 import com.paarth.zeitreise.ui.onboarding.CoachHint
@@ -593,13 +592,11 @@ private fun BoxScope.TodayChip(
             exit = fadeOut() + scaleOut(CONTROL_SPRING, targetScale = CONTROL_START_SCALE),
         ) {
             lastToday?.let {
-                DarkGlass {
-                    CountryOfTheDayChip(
-                        country = it,
-                        onOpen = onOpenToday,
-                        modifier = Modifier.tourTarget(tourTargets, TourStop.CountryOfTheDay),
-                    )
-                }
+                CountryOfTheDayChip(
+                    country = it,
+                    onOpen = onOpenToday,
+                    modifier = Modifier.tourTarget(tourTargets, TourStop.CountryOfTheDay),
+                )
             }
         }
         AnimatedVisibility(visible = invite && today != null, enter = fadeIn(), exit = fadeOut()) {
@@ -650,40 +647,38 @@ private fun BoxScope.SearchControl(
             .safeDrawingPadding()
             .padding(CONTROL_MARGIN),
     ) {
-        DarkGlass {
-            SearchBar(
-                query = demoText ?: query,
-                results = results,
-                fieldModifier = Modifier.tourTarget(tourTargets, TourStop.Search),
-                onQueryChange = { text ->
-                    query = text
-                    actions.search(text)
-                },
-                onChoose = { result ->
-                    query = ""
-                    actions.choose(result)
-                },
-                onSubmit = {
-                    actions.submitSearch(query)
-                    query = ""
-                },
-                dockTop = {
-                    // The buttons fold away while a search is typed, leaving room for the results.
-                    AnimatedVisibility(
-                        visible = query.isEmpty(),
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically(),
-                    ) {
-                        ModeToolbar(
-                            actions = modeActions,
-                            enabled = visible && query.isEmpty(),
-                            stamps = stamps,
-                            tourTargets = tourTargets,
-                        )
-                    }
-                },
-            )
-        }
+        SearchBar(
+            query = demoText ?: query,
+            results = results,
+            fieldModifier = Modifier.tourTarget(tourTargets, TourStop.Search),
+            onQueryChange = { text ->
+                query = text
+                actions.search(text)
+            },
+            onChoose = { result ->
+                query = ""
+                actions.choose(result)
+            },
+            onSubmit = {
+                actions.submitSearch(query)
+                query = ""
+            },
+            dockTop = {
+                // The buttons fold away while a search is typed, leaving room for the results.
+                AnimatedVisibility(
+                    visible = query.isEmpty(),
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    ModeToolbar(
+                        actions = modeActions,
+                        enabled = visible && query.isEmpty(),
+                        stamps = stamps,
+                        tourTargets = tourTargets,
+                    )
+                }
+            },
+        )
     }
 }
 

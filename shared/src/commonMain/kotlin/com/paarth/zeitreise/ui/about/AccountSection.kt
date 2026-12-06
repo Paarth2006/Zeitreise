@@ -73,8 +73,8 @@ import zeitreise.shared.generated.resources.account_sign_out
 import zeitreise.shared.generated.resources.account_signed_in
 import zeitreise.shared.generated.resources.account_sync_now
 
-/** A deep red that stays readable on the light glass card, where the theme's error colour is too pale. */
-private val FAILURE_COLOR = Color(0xFFB3261E)
+/** A soft red that stays readable on the dark glass card. */
+private val FAILURE_COLOR = Color(0xFFFF8A80)
 
 /** Spacing between the parts of the section, and the height and padding of a text field. */
 internal val SECTION_SPACING = 10.dp

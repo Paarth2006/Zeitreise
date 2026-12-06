@@ -17,8 +17,14 @@ import zeitreise.shared.generated.resources.libre_baskerville
 /** The dark background behind the globe. */
 private val NIGHT_SKY = Color(0xFF070B14)
 
-/** Accent colour for buttons and links (iOS system blue). */
-private val SYSTEM_BLUE = Color(0xFF007AFF)
+/** Accent colour for links and icons, a light blue that reads well on the dark glass. */
+private val GLASS_ACCENT = Color(0xFF7CB8FF)
+
+/** Text colour on the dark glass panels. */
+private val GLASS_TEXT = Color(0xFFF2F5FA)
+
+/** Solid colour of the glass when there's nothing behind to blur. */
+private val GLASS_SURFACE = Color(0xFF141E33)
 
 /** Text colour on the dark background, like on the welcome screen. */
 private val STARLIGHT = Color(0xFFF5F5F7)
@@ -26,14 +32,14 @@ private val STARLIGHT = Color(0xFFF5F5F7)
 /** Opacity of secondary text on the glass panels. */
 internal const val SECONDARY_TEXT_ALPHA = 0.6f
 
-/** The app's colours: a dark background, light glass panels with black text, and a blue accent. */
+/** The app's colours: a night-sky background, dark glass panels with light text, and a light blue accent. */
 private val ZEITREISE_COLORS = darkColorScheme(
-    primary = SYSTEM_BLUE,
+    primary = GLASS_ACCENT,
     onPrimary = Color.White,
     background = NIGHT_SKY,
     onBackground = STARLIGHT,
-    surface = Color.White,
-    onSurface = Color.Black,
+    surface = GLASS_SURFACE,
+    onSurface = GLASS_TEXT,
 )
 
 /** Text styles based on Apple's type scale, mapped to Material's roles so all platforms match. */

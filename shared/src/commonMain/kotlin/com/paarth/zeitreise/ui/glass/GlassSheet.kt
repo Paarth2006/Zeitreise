@@ -84,8 +84,8 @@ private val SHEET_SPRING = spring(
     visibilityThreshold = IntOffset.VisibilityThreshold,
 )
 
-/** Maximum share of the screen height. */
-private const val MAX_HEIGHT_SHARE = 0.55f
+/** Maximum share of the screen height: tall enough for a story, its chips and the row of places without scrolling. */
+private const val MAX_HEIGHT_SHARE = 0.64f
 
 /** Maximum lines for the title. */
 private const val TITLE_MAX_LINES = 2

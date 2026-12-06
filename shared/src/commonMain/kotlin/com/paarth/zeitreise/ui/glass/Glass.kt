@@ -44,8 +44,8 @@ private const val PRESSED_SCALE = 0.94f
 /** How much a button brightens while pressed. */
 private const val PRESSED_BRIGHTENING = 0.12f
 
-/** Keeps the glass light even in dark mode, since the text on it is always black. */
-private const val LIGHT_WHITE_POINT = 0.2f
+/** How much the blur brightens what it shows, so the globe glows softly through the glass. */
+private const val GLASS_WHITE_POINT = 0.2f
 
 /** Opacity of the accent tint on prominent buttons. */
 private const val PROMINENT_TINT_ALPHA = 0.82f
@@ -56,45 +56,11 @@ private val PRESS_SPRING = spring<Float>(
     stiffness = Spring.StiffnessMedium,
 )
 
-/** White tint over the glass so black text stays readable on top of the globe. */
-private val PANEL_TINT = Color.White.copy(alpha = 0.78f)
+/** Night-sky tint over the glass, so panels read as part of space rather than grey slabs. */
+private val PANEL_TINT = Color(0xFF0B1426).copy(alpha = 0.72f)
 
-/** Solid colour used instead of glass when there's nothing behind to blur, like in previews. */
-private val PANEL_FALLBACK = Color(0xFFF2F2F7)
-
-/** Night-sky tint for dark glass, so controls over space read as part of it rather than grey slabs. */
-private val DARK_PANEL_TINT = Color(0xFF0B1426).copy(alpha = 0.72f)
-
-/** Solid colour for dark glass when there's nothing behind to blur. */
-private val DARK_PANEL_FALLBACK = Color(0xFF141E33)
-
-/** Fill of a prominent button on dark glass: deeper than the light accent, so its white label stays readable. */
-private val DARK_PROMINENT = Color(0xFF2F7CF6)
-
-/** Text and accent colours on dark glass. */
-private val DARK_GLASS_TEXT = Color(0xFFF2F5FA)
-private val DARK_GLASS_ACCENT = Color(0xFF7CB8FF)
-
-/** How glass is tinted: light, with dark text, for cards; or dark, with light text, for controls over space. */
-internal enum class GlassTone { Light, Dark }
-
-/** The tone of the glass being drawn, so nested panels, buttons and fields match their container. */
-internal val LocalGlassTone = staticCompositionLocalOf { GlassTone.Light }
-
-/**
- * Shows [content] on dark glass: every glass panel and button inside is tinted like the night sky,
- * and text and accents turn light so they stay readable.
- */
-@Composable
-internal fun DarkGlass(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalGlassTone provides GlassTone.Dark) {
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme.copy(onSurface = DARK_GLASS_TEXT, primary = DARK_GLASS_ACCENT),
-            typography = MaterialTheme.typography,
-            content = content,
-        )
-    }
-}
+/** Fill of a prominent button or selected chip: deeper than the accent, so its white label stays readable. */
+internal val PROMINENT_FILL = Color(0xFF2F7CF6)
 
 /** The Haze state the glass blurs (the globe). */
 internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
@@ -102,7 +68,7 @@ internal val LocalGlassBackdrop = staticCompositionLocalOf<HazeState?> { null }
 /** A capsule shape for buttons and search fields. */
 internal val CapsuleShape = RoundedCornerShape(percent = 50)
 
-/** A glass panel holding [content], with black text. */
+/** A glass panel holding [content], with light text. */
 @Composable
 internal fun GlassPanel(
     shape: RoundedCornerShape,
@@ -112,13 +78,13 @@ internal fun GlassPanel(
     val style = remember(shape) {
         GlassStyle.regular.then {
             shape(shape)
-            whitePoint(LIGHT_WHITE_POINT)
+            whitePoint(GLASS_WHITE_POINT)
         }
     }
     // Pass min constraints on so content can fill a panel with a minimum height.
     Box(
         propagateMinConstraints = true,
-        modifier = modifier.glass(style, shape, frost = panelTint(), fallback = panelFallback()),
+        modifier = modifier.glass(style, shape, frost = PANEL_TINT, fallback = MaterialTheme.colorScheme.surface),
     ) {
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onSurface,
@@ -139,11 +105,10 @@ internal fun GlassButton(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val accent = MaterialTheme.colorScheme.primary
-    val fill = prominentFill()
     val style = remember(shape) {
         GlassStyle.regular.then {
             shape(shape)
-            whitePoint(LIGHT_WHITE_POINT)
+            whitePoint(GLASS_WHITE_POINT)
             pressed {
                 animate(toSpec = PRESS_SPRING, fromSpec = PRESS_SPRING) {
                     scale(PRESSED_SCALE)
@@ -159,8 +124,8 @@ internal fun GlassButton(
             .glass(
                 style = style,
                 shape = shape,
-                frost = if (prominent) fill.copy(alpha = PROMINENT_TINT_ALPHA) else panelTint(),
-                fallback = if (prominent) fill else panelFallback(),
+                frost = if (prominent) PROMINENT_FILL.copy(alpha = PROMINENT_TINT_ALPHA) else PANEL_TINT,
+                fallback = if (prominent) PROMINENT_FILL else MaterialTheme.colorScheme.surface,
                 interactionSource = interactions,
             )
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
@@ -189,25 +154,6 @@ internal fun GlassCircleButton(
     )
 }
 
-/** Fill for prominent buttons and selected chips, deep enough for a white label on either tone of glass. */
-@Composable
-internal fun prominentFill(): Color =
-    if (LocalGlassTone.current == GlassTone.Dark) DARK_PROMINENT else MaterialTheme.colorScheme.primary
-
-/** The tint over the glass, for the current [GlassTone]. */
-@Composable
-private fun panelTint(): Color = if (LocalGlassTone.current == GlassTone.Dark) DARK_PANEL_TINT else PANEL_TINT
-
-/** The solid fill used when there's nothing to blur, for the current [GlassTone]. */
-@Composable
-private fun panelFallback(): Color = if (LocalGlassTone.current ==
-    GlassTone.Dark
-) {
-    DARK_PANEL_FALLBACK
-} else {
-    PANEL_FALLBACK
-}
-
 /** Draws glass that blurs the globe behind it, or a plain [fallback] fill if there is no globe. */
 @Composable
 private fun Modifier.glass(
@@ -225,7 +171,7 @@ private fun Modifier.glass(
             interactionSource = interactionSource,
             interactionTransformTarget = GlassTransformTarget.MaterialAndContent,
         )
-            // A white tint on top keeps the text readable over both space and the globe.
+            // A dark tint on top keeps the text readable over both space and the globe.
             .background(frost, shape)
     } else {
         clip(shape).background(fallback)

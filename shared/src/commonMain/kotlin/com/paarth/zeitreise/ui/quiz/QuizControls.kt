@@ -130,9 +130,9 @@ private val BADGE_PADDING_VERTICAL = 3.dp
 private const val TRAVELLER_SHARE = 0.7
 private const val EXPLORER_SHARE = 0.4
 
-/** Colours for right and wrong answers, dark enough for the light glass. */
-private val RIGHT_COLOR = Color(0xFF1B7F3B)
-private val WRONG_COLOR = Color(0xFFC4332B)
+/** Colours for right and wrong answers, bright enough for the dark glass. */
+private val RIGHT_COLOR = Color(0xFF34C759)
+private val WRONG_COLOR = Color(0xFFFF6B5E)
 
 /** Spring damping for the panel. */
 private const val PANEL_DAMPING = 0.86f

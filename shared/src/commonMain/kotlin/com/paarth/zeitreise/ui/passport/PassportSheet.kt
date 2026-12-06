@@ -117,16 +117,16 @@ private val STAMP_CORNER = 10.dp
 /** Maximum tilt of a stamp in degrees. */
 private const val STAMP_MAX_TILT = 4
 
-/** Stamp colours, one per continent. */
+/** Stamp colours, one per continent, bright enough to read on the dark glass. */
 private val STAMP_INKS = listOf(
-    Color(0xFF1F5FBF),
-    Color(0xFFB5452E),
-    Color(0xFF2E7D4F),
-    Color(0xFF7A3FA0),
-    Color(0xFFA86A12),
-    Color(0xFF0F7C86),
-    Color(0xFF8A3A5C),
-    Color(0xFF4A5A6A),
+    Color(0xFF7FB2FF),
+    Color(0xFFFF9C85),
+    Color(0xFF7FD6A0),
+    Color(0xFFC9A2F0),
+    Color(0xFFF2C46E),
+    Color(0xFF6FD3DC),
+    Color(0xFFF29BBF),
+    Color(0xFFB4C2D0),
 )
 
 /** Size of the home country's flag, and width of the line the name is written on. */

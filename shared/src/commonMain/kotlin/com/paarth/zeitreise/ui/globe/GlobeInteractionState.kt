@@ -52,7 +52,7 @@ private const val HALF = 0.5f
 private const val RESTING_LIFT = 0.03f
 
 /** How far a framed country is moved up, so the sheet doesn't cover it. */
-private const val FRAMED_LIFT = 0.16f
+private const val FRAMED_LIFT = 0.2f
 
 /** How far a framed country is moved down instead, when a card covers the top of the screen. */
 private const val LOWERED_LIFT = -0.15f

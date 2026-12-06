@@ -4,8 +4,10 @@ import ai.koog.http.client.KoogHttpClientException
 import ai.koog.http.client.ktor.KtorKoogHttpClient
 import ai.koog.prompt.Prompt
 import ai.koog.prompt.dsl.prompt
+import ai.koog.prompt.executor.clients.ConnectionTimeoutConfig
 import ai.koog.prompt.executor.clients.LLMClient
 import ai.koog.prompt.executor.clients.LLMClientException
+import ai.koog.prompt.executor.clients.google.GoogleClientSettings
 import ai.koog.prompt.executor.clients.google.GoogleLLMClient
 import ai.koog.prompt.executor.clients.google.GoogleModels
 import ai.koog.prompt.executor.clients.google.GoogleParams
@@ -17,16 +19,26 @@ import com.paarth.zeitreise.domain.GuideNotice
 import com.paarth.zeitreise.domain.GuideStory
 import com.paarth.zeitreise.domain.WikiArticle
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
-/** The Gemini model used. */
-internal val GUIDE_MODEL: LLModel = GoogleModels.Gemini3_7Flash.copy(id = "gemini-3.8-flash")
+/**
+ * The Gemini model used. Flash-Lite answers these short, grounded prompts in about two seconds, while
+ * the larger Flash models are often overloaded on the free tier and can take minutes.
+ */
+internal val GUIDE_MODEL: LLModel = GoogleModels.Gemini3_5FlashLite
 
-/** Tried once when [GUIDE_MODEL] is overloaded. */
+/** Tried once when [GUIDE_MODEL] is overloaded or too slow. */
 internal val BACKUP_MODEL: LLModel = GoogleModels.Gemini3_1FlashLite
+
+/** How long one answer may take before the guide gives up on it; Koog's default is 15 minutes. */
+private const val REQUEST_TIMEOUT_MILLIS = 15_000L
+
+/** How long to wait for a connection, kept short so an offline device falls back quickly. */
+private const val CONNECT_TIMEOUT_MILLIS = 5_000L
 
 /** Short facts need little reasoning, and less thinking makes the answer arrive much sooner. */
 private val GUIDE_THINKING = GoogleThinkingConfig(thinkingLevel = GoogleThinkingLevel.LOW)
@@ -122,7 +134,7 @@ internal class GeminiGuide(
         return try {
             send(prompt, GUIDE_MODEL)
         } catch (busy: GuideUnavailableException) {
-            if (busy.cause?.isOverloaded() != true) throw busy
+            if (busy.cause?.isBusy() != true) throw busy
             // One more request on the backup model, counted like any other. Never a loop.
             spendBudget()
             send(prompt, BACKUP_MODEL)
@@ -204,6 +216,13 @@ internal class GeminiGuide(
         ): GeminiGuide = GeminiGuide(
             client = GoogleLLMClient(
                 apiKey = apiKey,
+                settings = GoogleClientSettings(
+                    timeoutConfig = ConnectionTimeoutConfig(
+                        requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS,
+                        connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS,
+                        socketTimeoutMillis = REQUEST_TIMEOUT_MILLIS,
+                    ),
+                ),
                 httpClientFactory = KtorKoogHttpClient.Factory(baseClient = httpClient, withSse = false),
             ),
             cache = cache,
@@ -217,9 +236,10 @@ internal class GeminiGuide(
 private fun Throwable.isRateLimit(): Boolean =
     generateSequence(this) { it.cause }.any { (it as? KoogHttpClientException)?.statusCode == TOO_MANY_REQUESTS }
 
-/** Whether this exception (or its cause) means the model is too busy to answer right now. */
-private fun Throwable.isOverloaded(): Boolean =
-    generateSequence(this) { it.cause }.any { (it as? KoogHttpClientException)?.statusCode == OVERLOADED }
+/** Whether this exception (or its cause) means the model is overloaded or took too long to answer. */
+private fun Throwable.isBusy(): Boolean = generateSequence(this) { it.cause }.any {
+    it is HttpRequestTimeoutException || (it as? KoogHttpClientException)?.statusCode == OVERLOADED
+}
 
 /** Whether the quota that ran out is a daily one, judging by Gemini's error text. */
 private fun Throwable.isDailyQuota(): Boolean =
