@@ -70,7 +70,7 @@ private val ARROW_GAP = 6.dp
 private const val HALF_TURN_DEGREES = 180f
 
 /** Close to the colour of the glass card, so the arrow looks like part of it. */
-private val ARROW_COLOR = Color.White.copy(alpha = 0.85f)
+private val ARROW_COLOR = Color(0xFF1B3050).copy(alpha = 0.9f)
 
 /** Smallest gap between the card and the edges of the safe area, and the card's maximum width. */
 private val SCREEN_MARGIN = 16.dp

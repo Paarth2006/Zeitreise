@@ -68,6 +68,9 @@ private val DARK_PANEL_TINT = Color(0xFF0B1426).copy(alpha = 0.72f)
 /** Solid colour for dark glass when there's nothing behind to blur. */
 private val DARK_PANEL_FALLBACK = Color(0xFF141E33)
 
+/** Fill of a prominent button on dark glass: deeper than the light accent, so its white label stays readable. */
+private val DARK_PROMINENT = Color(0xFF2F7CF6)
+
 /** Text and accent colours on dark glass. */
 private val DARK_GLASS_TEXT = Color(0xFFF2F5FA)
 private val DARK_GLASS_ACCENT = Color(0xFF7CB8FF)
@@ -136,6 +139,7 @@ internal fun GlassButton(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val accent = MaterialTheme.colorScheme.primary
+    val fill = prominentFill()
     val style = remember(shape) {
         GlassStyle.regular.then {
             shape(shape)
@@ -155,8 +159,8 @@ internal fun GlassButton(
             .glass(
                 style = style,
                 shape = shape,
-                frost = if (prominent) accent.copy(alpha = PROMINENT_TINT_ALPHA) else panelTint(),
-                fallback = if (prominent) accent else panelFallback(),
+                frost = if (prominent) fill.copy(alpha = PROMINENT_TINT_ALPHA) else panelTint(),
+                fallback = if (prominent) fill else panelFallback(),
                 interactionSource = interactions,
             )
             .clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
@@ -184,6 +188,11 @@ internal fun GlassCircleButton(
         content = content,
     )
 }
+
+/** Fill for prominent buttons and selected chips, deep enough for a white label on either tone of glass. */
+@Composable
+internal fun prominentFill(): Color =
+    if (LocalGlassTone.current == GlassTone.Dark) DARK_PROMINENT else MaterialTheme.colorScheme.primary
 
 /** The tint over the glass, for the current [GlassTone]. */
 @Composable

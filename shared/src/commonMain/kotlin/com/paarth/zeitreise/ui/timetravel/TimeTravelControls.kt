@@ -67,10 +67,12 @@ import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
 import com.paarth.zeitreise.ui.displayFontFamily
 import com.paarth.zeitreise.ui.glass.CapsuleShape
+import com.paarth.zeitreise.ui.glass.DarkGlass
 import com.paarth.zeitreise.ui.glass.GlassButton
 import com.paarth.zeitreise.ui.glass.GlassPanel
 import com.paarth.zeitreise.ui.glass.GlassSheet
 import com.paarth.zeitreise.ui.glass.SHEET_MAX_WIDTH
+import com.paarth.zeitreise.ui.glass.prominentFill
 import com.paarth.zeitreise.ui.globe.StoryState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -167,7 +169,7 @@ internal fun BoxScope.TimeTravelControls(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .padding(PANEL_MARGIN),
     ) {
-        YearPanel(state = on, actions = actions)
+        DarkGlass { YearPanel(state = on, actions = actions) }
     }
     GlassSheet(
         visible = state is TimeTravelState.On && state.realmName != null,
@@ -225,6 +227,7 @@ private fun YearPanel(state: TimeTravelState.On, actions: TimeTravelActions, mod
 @Composable
 private fun YearJumps(yearIndex: Int, onSelectYear: (Int) -> Unit, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
+    val selected = prominentFill()
     Row(
         horizontalArrangement = Arrangement.spacedBy(JUMP_GAP),
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -239,7 +242,7 @@ private fun YearJumps(yearIndex: Int, onSelectYear: (Int) -> Unit, modifier: Mod
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CapsuleShape)
-                    .background(if (current) accent else accent.copy(alpha = JUMP_TINT_ALPHA))
+                    .background(if (current) selected else accent.copy(alpha = JUMP_TINT_ALPHA))
                     .clickable(role = Role.Button) { onSelectYear(index) }
                     .heightIn(min = JUMP_HEIGHT)
                     .wrapContentHeight(Alignment.CenterVertically)

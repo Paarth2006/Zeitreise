@@ -29,6 +29,7 @@ import com.paarth.zeitreise.domain.SearchResult
 import com.paarth.zeitreise.domain.searchPlaces
 import com.paarth.zeitreise.ui.SECONDARY_TEXT_ALPHA
 import com.paarth.zeitreise.ui.ZeitreiseTheme
+import com.paarth.zeitreise.ui.glass.DarkGlass
 import com.paarth.zeitreise.ui.glass.GlassButton
 import com.paarth.zeitreise.ui.globe.SearchBar
 import org.jetbrains.compose.resources.StringResource
@@ -70,42 +71,45 @@ internal fun HomePicker(
         modifier = modifier.fillMaxSize(),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            // The safe area includes the keyboard, so the search bar and Skip stay above it.
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .safeDrawingPadding()
-                    .padding(CONTENT_PADDING)
-                    .widthIn(max = CONTENT_MAX_WIDTH)
-                    .fillMaxSize(),
-            ) {
-                // Skip sits in the corner, so it stays out of the way while the keyboard is open.
-                GlassButton(onClick = onSkip, modifier = Modifier.align(Alignment.End)) {
-                    Text(text = stringResource(skipLabel), style = MaterialTheme.typography.titleMedium)
+            // Dark glass, like the dock, since the picker sits over space.
+            DarkGlass {
+                // The safe area includes the keyboard, so the search bar and Skip stay above it.
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .safeDrawingPadding()
+                        .padding(CONTENT_PADDING)
+                        .widthIn(max = CONTENT_MAX_WIDTH)
+                        .fillMaxSize(),
+                ) {
+                    // Skip sits in the corner, so it stays out of the way while the keyboard is open.
+                    GlassButton(onClick = onSkip, modifier = Modifier.align(Alignment.End)) {
+                        Text(text = stringResource(skipLabel), style = MaterialTheme.typography.titleMedium)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = stringResource(Res.string.home_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.height(CONTENT_SPACING))
+                    Text(
+                        text = stringResource(body),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = SECONDARY_TEXT_ALPHA),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    SearchBar(
+                        query = query,
+                        results = results,
+                        onQueryChange = { query = it },
+                        onChoose = { onChoose(it.country) },
+                        onSubmit = { results.firstOrNull()?.let { onChoose(it.country) } },
+                        placeholder = Res.string.home_search,
+                    )
                 }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = stringResource(Res.string.home_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(CONTENT_SPACING))
-                Text(
-                    text = stringResource(body),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = SECONDARY_TEXT_ALPHA),
-                )
-                Spacer(Modifier.weight(1f))
-                SearchBar(
-                    query = query,
-                    results = results,
-                    onQueryChange = { query = it },
-                    onChoose = { onChoose(it.country) },
-                    onSubmit = { results.firstOrNull()?.let { onChoose(it.country) } },
-                    placeholder = Res.string.home_search,
-                )
             }
         }
     }

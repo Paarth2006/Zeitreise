@@ -91,18 +91,18 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 
 <p align="center">
   <img src="App_ScreenShots/Welcome_Screen_v3.png" alt="Welcome screen" width="25%"/>
-  <img src="App_ScreenShots/Home_Country_Screen_v2.png" alt="Picking a home country" width="25%"/>
-  <img src="App_ScreenShots/Onboarding_Tour_Screen.png" alt="The guided tour" width="25%"/>
+  <img src="App_ScreenShots/Home_Country_Screen_v3.png" alt="Picking a home country" width="25%"/>
+  <img src="App_ScreenShots/Onboarding_Tour_Screen_v2.png" alt="The guided tour" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Globe_Screen_v3.png" alt="The globe" width="25%"/>
+  <img src="App_ScreenShots/Globe_Screen_v4.png" alt="The globe" width="25%"/>
   <img src="App_ScreenShots/Country_Screen_v3.png" alt="A country's sheet" width="25%"/>
   <img src="App_ScreenShots/State_Screen_v2.png" alt="Places to visit in a state" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Time_Travel_Screen_v2.png" alt="Time Travel in 1492" width="25%"/>
+  <img src="App_ScreenShots/Time_Travel_Screen_v3.png" alt="Time Travel in 1492" width="25%"/>
   <img src="App_ScreenShots/Quiz_Screen_v2.png" alt="A quiz question" width="25%"/>
 </p>
 
