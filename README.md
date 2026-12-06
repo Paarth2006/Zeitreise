@@ -1,6 +1,8 @@
 # Zeitreise
 
 ## Table of Contents
+- [At a Glance](#at-a-glance)
+- [A Two-Minute Tour](#a-two-minute-tour)
 - [Motivation and Background](#motivation-and-background)
 - [Features](#features)
 - [Screenshots](#screenshots)
@@ -28,6 +30,30 @@
 
 **[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser). The hosted version has no Gemini key built in: to try the AI guide there, paste your own free key into the About card (see [Trying the AI guide](#trying-the-ai-guide)).
 
+## At a Glance
+
+| | |
+| --- | --- |
+| **One codebase** | 9,948 lines of shared Kotlin against 64 lines of platform entry points, and not a single `expect`/`actual` |
+| **A hand-made globe** | No map SDK: the projection, hit testing and flying camera are pure Kotlin functions, drawn on a Compose canvas |
+| **The whole world** | 242 countries and territories, 4,584 states and provinces, each loaded only when you open its country |
+| **Through time** | 54 historical maps from 123,000 BC to 2010, 1,307 realms in 1492 alone, and 61 landmarks that rise and fall with the years |
+| **An AI that can't make things up** | Gemini (through JetBrains' Koog) may only suggest names; Wikipedia confirms every place and supplies every fact |
+| **Fast** | AI answers in about two seconds, and a still globe draws nothing, so it costs no battery |
+| **Works for everyone** | Runs with no API key and no account, and today's countries and states work offline; sign in only to sync your passport |
+| **Tested** | 366 tests in `commonTest`, run on the JVM, the iOS simulator and in a headless browser on every push |
+
+## A Two-Minute Tour
+
+The quickest way to see what Zeitreise can do, on the [website](https://paarth2006.github.io/Zeitreise/) or on a phone:
+
+1. **Meet a country.** Search for **Peru**. The camera flies in, its flag appears on a pane of glass, and a story is waiting. Tap **Next fact** for more.
+2. **Go deeper.** Tap the state of **Cusco**, then **Explore places**. Pins drop onto the Andes one by one; tap a name for its photo card.
+3. **Travel in time.** Close the card and press **Time Travel**. Today's borders dissolve into 1492. Tap the **Ming Empire**, then **1500 ›** until 1650: the empire is gone, and the card tells you the Manchu Empire holds its land.
+4. **Watch a city vanish.** Turn the globe to Mexico. Tenochtitlan, the Aztec capital, stands in 1492; drag the slider to 1530 and it is gone.
+5. **Test yourself.** Tap **Quiz** and answer by tapping the globe. Guess wrong on purpose and the globe shows you, in green, where the answer really is.
+6. **Open your passport.** Every country you opened is stamped in it, in its continent's ink.
+
 ## Motivation and Background
 
 Maps on our phones are built to get us somewhere: the fastest route, the nearest café. I wanted a map that does the opposite and makes you want to go somewhere. A globe you can grab and fling, where every country is one tap away from a story, and where the borders themselves can travel back in time, because the world we see today is only one frame in a very long film.
@@ -54,7 +80,7 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
   * "Explore places" asks the guide for about eight places worth a visit, in a country or in a single state
   * Without a Gemini key, a state's places come from a Wikipedia search for its best-known sights
   * Every place is checked against Wikipedia, which supplies its location and photo
-  * Pins drop onto the globe one by one; tap one, or its name in the row under the sheet, for a card with its photo, summary and facts
+  * Pins drop onto the globe one by one; tap one, or its name in the row at the bottom of the card, for a card with its photo, summary and facts
   * Pins never overlap: where two places are too close to tell apart, one is shown until you zoom in, so every pin opens exactly one place
 
 * **Time Travel**
@@ -67,7 +93,7 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
   * Ten questions a round, answered by tapping the globe: "Find Peru", or by capital, "Where is Lima?"
   * A row of ten dots shows how the round is going, green for right and red for wrong
   * The last three questions travel back in time: the globe switches to a historical map, such as "Find Ming Empire" in the world of 1492
-  * Right answers turn green; a wrong one turns red while the right country lights up, and the camera frames both
+  * Right answers turn green; a wrong one turns red while the right country lights up in green. A guess close to the answer is framed together with it; a guess on the far side of the world sends the camera straight to the answer, so it is never a speck at the rim
   * Streaks, a score card, and your best score saved
 
 * **Passport**
@@ -117,11 +143,11 @@ In this section, I describe the tradeoffs I made and some interesting moments I 
 
 ### Kotlin Multiplatform
 
-About **99% of the app's code lives in `commonMain`**: 9,928 lines, against 64 lines across the three platform entry points (lines of code, without blank lines and comments). The UI is Compose Multiplatform everywhere, including iOS, where a thin SwiftUI wrapper only hosts the shared view controller.
+About **99% of the app's code lives in `commonMain`**: 9,948 lines, against 64 lines across the three platform entry points (lines of code, without blank lines and comments). The UI is Compose Multiplatform everywhere, including iOS, where a thin SwiftUI wrapper only hosts the shared view controller.
 
 | Part | Where | Lines |
 | --- | --- | --- |
-| Globe maths, data, AI, view models and every screen | `shared/src/commonMain` | 9,928 |
+| Globe maths, data, AI, view models and every screen | `shared/src/commonMain` | 9,948 |
 | Android entry point (`MainActivity`) | `androidApp` | 25 |
 | iOS entry point (`mainViewController()`) and its SwiftUI host | `shared/src/iosMain`, `iosApp` | 29 |
 | Web entry point (`main()` with `ComposeViewport`) | `webApp` | 10 |
@@ -138,6 +164,8 @@ One interesting moment came late. On the iOS simulator, the app kept using 70 to
 
 Another was framing countries. Zooming to fit all of a country's land sent the camera far away for France, because of French Guiana, and missed Okinawa for Japan. The camera now frames the largest landmass and the islands close to it.
 
+The quiz had a similar problem. After a wrong answer, the camera framed the guess and the answer together, so guessing the United States for Dushanbe zoomed out to half the planet and left Tajikistan a green speck at the rim. Now the two are framed together only when they fit in a modest view; otherwise the camera flies to the answer alone. It is one small pure function on spherical caps, with its own tests.
+
 ### AI Guide
 
 The guide uses Google's Gemini through JetBrains' [Koog](https://github.com/JetBrains/koog). I only use Koog's Google client and its Ktor binding rather than its full agents framework, which kept the app's minimum Android version at API 24.
@@ -148,6 +176,8 @@ The hardest part was trust. A language model will happily invent a place and its
 * Countries and states are matched to their articles through their Wikidata IDs, not by the AI's guess.
 * Every answer is cached and each tap makes at most one request. On top of that, the app keeps its own budget for the free tier: at most 4 requests a minute and 20 a day, counted on the device and kept across restarts, with the day reset at midnight Pacific time like Google's. If Gemini still answers with a quota error, the app pauses for a minute, or until tomorrow for the daily quota. The guide uses Gemini 3.5 Flash-Lite, which answers in about two seconds. Each request may take at most 15 seconds; when the model is overloaded or too slow, the app tries Gemini 3.1 Flash-Lite once, counted against the same budget. Whenever the guide still can't answer, the app falls back to the Wikipedia story with a friendly message.
 * A key can be pasted into the About card at runtime, so the AI guide also works on the hosted website. It is kept only on that device, never synced, and sent only to Google.
+
+One interesting moment came the day before the deadline: the guide had become painfully slow, sometimes taking minutes to answer. Instead of guessing, I timed the same request against each model with my own key. The larger Gemini Flash model, busy on the free tier, either failed as overloaded after 5 to 13 seconds or held the request for 192 seconds before answering, and Koog's default timeout of 15 minutes let it. Gemini 3.5 Flash-Lite answered the same prompt in about 1.5 seconds. Short, grounded prompts like these don't need the larger model, so the guide switched, and every request now has a 15-second limit with one fallback.
 
 Without a key, a demo guide serves bundled stories and places for ten countries, so anyone can run the app straight from the repository.
 
@@ -175,7 +205,7 @@ The two copies are merged by a pure function. Stamps from both are kept and the 
 
 ### UI
 
-All the UI is written once with Compose Multiplatform and Material 3. The app is a single screen, like Apple Maps: every feature is a view of the same globe, so the globe and its camera are never rebuilt. The controls are Liquid Glass panes made with [Haze](https://github.com/chrisbanes/haze), which refract the globe behind them, and the controls are a second backdrop layer so that cards opened over them refract the controls too. On wide screens, such as the web or a tablet, the sheets become floating cards.
+All the UI is written once with Compose Multiplatform and Material 3. The app is a single screen, like Apple Maps: every feature is a view of the same globe, so the globe and its camera are never rebuilt. The controls are dark frosted-glass panes made with [Haze](https://github.com/chrisbanes/haze), which blur the globe glowing behind them, and the controls are a second backdrop layer so that cards opened over them blur the controls too. On wide screens, such as the web or a tablet, the sheets become floating cards.
 
 ### Architecture
 
@@ -185,7 +215,7 @@ Each mode of the globe has its own `ViewModel` exposing `StateFlow`s: the globe 
 
 * `ktlint` (IntelliJ IDEA style) and `detekt`, with no issues allowed
 * Every Kotlin warning is treated as an error, and the shared module uses explicit API mode: only the two entry points, `App()` and `mainViewController()`, are public, and everything else is `internal`
-* 362 tests in `commonTest`, covering the globe maths, GeoJSON parsing, the Wikipedia checks (with Ktor's mock engine), the AI fallbacks, sync merging and the view models; they run on the JVM, the iOS simulator and in a headless browser
+* 366 tests in `commonTest`, covering the globe maths, GeoJSON parsing, the Wikipedia checks (with Ktor's mock engine), the AI fallbacks, sync merging and the view models; they run on the JVM, the iOS simulator and in a headless browser
 * GitHub Actions builds the Android and web apps and runs every check and test on each push
 
 ## How to run
@@ -209,7 +239,7 @@ GEMINI_API_KEY=your-key-here
 #### Trying the AI guide
 To check that your key works, paste it into About (or rebuild with it in `local.properties`), open a country that is **not** in the list above (Portugal or Kenya, for example) and look for *Written by the AI guide*. Then tap Explore places: the line under the pinned places says *Chosen by the AI guide, checked against Wikipedia*. With a key, the ten bundled countries use the AI guide too.
 
-To stay within the free tier, the app sends at most 4 Gemini requests a minute and 20 a day, and caches every answer, so opening a country again costs nothing. Gemini can take 30 seconds or more to answer when it is busy. When the main model is overloaded, the app asks a lighter one once instead. If that fails too or the limit is reached, the story falls back to Wikipedia with a short note saying why.
+To stay within the free tier, the app sends at most 4 Gemini requests a minute and 20 a day, and caches every answer, so opening a country again costs nothing. Answers usually arrive in about two seconds. When the model is overloaded or takes longer than 15 seconds, the app asks a second model once instead. If that fails too or the limit is reached, the story falls back to Wikipedia with a short note saying why.
 
 Optional: to let users sync their progress across devices, set up a free [Supabase](https://supabase.com) project:
 * In the SQL editor, run [`supabase/setup.sql`](supabase/setup.sql). It creates the progress table and its row-level security.
