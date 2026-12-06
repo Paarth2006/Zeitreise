@@ -91,6 +91,13 @@ internal infix fun GeoCap.union(other: GeoCap): GeoCap {
     }
 }
 
+/**
+ * This cap together with [other] when both fit in a cap at most [maxRadiusDegrees] wide, or this cap
+ * alone when they lie too far apart, since a region far from the centre ends up small near the rim.
+ */
+internal fun GeoCap.unionWithin(other: GeoCap, maxRadiusDegrees: Double): GeoCap =
+    (this union other).takeIf { it.radiusDegrees <= maxRadiusDegrees } ?: this
+
 /** The point [fraction] of the way along the great circle to [other]. */
 private fun GeoPoint.towards(other: GeoPoint, fraction: Double): GeoPoint {
     val from = toSpherePoint()

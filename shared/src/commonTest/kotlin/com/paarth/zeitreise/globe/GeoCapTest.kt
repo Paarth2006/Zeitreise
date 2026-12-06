@@ -99,6 +99,22 @@ class GeoCapTest {
     }
 
     @Test
+    fun joinsNearbyCapsWithinTheLimit() {
+        val france = GeoCap(GeoPoint(latitude = 46.0, longitude = 2.0), radiusDegrees = 5.0)
+        val germany = GeoCap(GeoPoint(latitude = 51.0, longitude = 10.0), radiusDegrees = 5.0)
+
+        assertEquals(france union germany, france.unionWithin(germany, maxRadiusDegrees = 40.0))
+    }
+
+    @Test
+    fun keepsOnlyThisCapWhenTheOtherIsTooFarAway() {
+        val tajikistan = GeoCap(GeoPoint(latitude = 38.9, longitude = 71.0), radiusDegrees = 3.0)
+        val unitedStates = GeoCap(GeoPoint(latitude = 39.8, longitude = -98.6), radiusDegrees = 25.0)
+
+        assertEquals(tajikistan, tajikistan.unionWithin(unitedStates, maxRadiusDegrees = 40.0))
+    }
+
+    @Test
     fun framesPointsWithACapThatHoldsThemAll() {
         val lisbon = GeoPoint(latitude = 38.72, longitude = -9.14)
         val porto = GeoPoint(latitude = 41.15, longitude = -8.61)

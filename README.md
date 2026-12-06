@@ -103,11 +103,11 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 
 <p align="center">
   <img src="App_ScreenShots/Time_Travel_Screen_v3.png" alt="Time Travel in 1492" width="25%"/>
-  <img src="App_ScreenShots/Quiz_Screen_v3.png" alt="A quiz question" width="25%"/>
+  <img src="App_ScreenShots/Quiz_Screen_v4.png" alt="A quiz question" width="25%"/>
 </p>
 
 <p align="center">
-  <img src="App_ScreenShots/Passport_Screen_v3.png" alt="The passport" width="25%"/>
+  <img src="App_ScreenShots/Passport_Screen_v4.png" alt="The passport" width="25%"/>
   <img src="App_ScreenShots/About_Screen_v4.png" alt="About and account" width="25%"/>
 </p>
 

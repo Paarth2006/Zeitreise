@@ -48,7 +48,7 @@ import com.paarth.zeitreise.globe.GeoCap
 import com.paarth.zeitreise.globe.GlobeProjection
 import com.paarth.zeitreise.globe.MAX_ZOOM
 import com.paarth.zeitreise.globe.capAround
-import com.paarth.zeitreise.globe.union
+import com.paarth.zeitreise.globe.unionWithin
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import zeitreise.shared.generated.resources.Res
@@ -206,6 +206,9 @@ internal fun GlobeView(
     }
 }
 
+/** The widest region the quiz frames to show a wrong guess next to the answer. */
+private const val QUIZ_FRAME_MAX_DEGREES = 40.0
+
 /** A historical map to draw instead of today's countries. */
 internal data class PastGlobe(val map: HistoricalMap?, val selected: Realm?)
 
@@ -214,8 +217,11 @@ internal data class PastGlobe(val map: HistoricalMap?, val selected: Realm?)
  * the places pinned for the selection, or the selected country or state.
  */
 private fun cameraFocus(selected: Territory?, past: PastGlobe?, quiz: QuizGlobe?, pins: List<Pinned>): GeoCap? = when {
-    // The quiz comes first, since a question about the past shows an old map too.
-    quiz != null -> quiz.answer?.frame?.let { answer -> quiz.wrongGuess?.let { answer union it.frame } ?: answer }
+    // The quiz comes first, since a question about the past shows an old map too. A wrong guess far
+    // from the answer is left out, so the answer is always large enough to see.
+    quiz != null -> quiz.answer?.frame?.let { answer ->
+        quiz.wrongGuess?.let { answer.unionWithin(it.frame, QUIZ_FRAME_MAX_DEGREES) } ?: answer
+    }
     past != null -> past.selected?.focus
     selected != null && pins.isNotEmpty() -> pins.frame()
     else -> selected?.frame
