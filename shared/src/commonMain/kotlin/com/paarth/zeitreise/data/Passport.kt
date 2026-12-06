@@ -4,6 +4,8 @@ import com.paarth.zeitreise.domain.Country
 import com.paarth.zeitreise.domain.passportKey
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -25,6 +27,9 @@ internal const val STAMP_SEPARATOR = "\n"
  * user's home country and the name they wrote in it.
  */
 internal interface Passport {
+    /** Emits when the passport was changed from outside, such as by a sync from another device. */
+    val outsideChanges: Flow<Unit> get() = emptyFlow()
+
     /** The [passportKey]s of stamped countries, oldest first. */
     suspend fun stamps(): List<String>
 

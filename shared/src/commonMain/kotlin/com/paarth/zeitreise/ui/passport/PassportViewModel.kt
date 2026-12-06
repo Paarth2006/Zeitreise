@@ -25,6 +25,11 @@ internal class PassportViewModel(private val passport: Passport, private val cou
     /** The passport while open (reloaded each time), or `null` when closed. */
     val book: StateFlow<PassportBook?> = _book.asStateFlow()
 
+    init {
+        // An open passport shows the stamps a sync just brought from another device.
+        viewModelScope.launch { passport.outsideChanges.collect { if (_book.value != null) open() } }
+    }
+
     /** Opens the passport. */
     fun open() {
         viewModelScope.launch {

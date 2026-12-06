@@ -7,7 +7,9 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -121,6 +123,12 @@ internal class CloudSync(
 
     override val state: StateFlow<AccountState> = _state.asStateFlow()
 
+    private val _pulled =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Emits after a sync brought progress from another device onto this one. */
+    val pulled: SharedFlow<Unit> = _pulled.asSharedFlow()
+
     init {
         scope.launch {
             // A newer change restarts the wait, so a burst of changes syncs once.
@@ -199,15 +207,17 @@ internal class CloudSync(
     /** Merges this device's progress with the cloud's, and saves the result where it changed. */
     private suspend fun exchange(api: SupabaseApi, session: AuthSession) {
         val remote = api.loadProgress(session) ?: SyncedProgress()
-        val merged = withContext(dispatcher) {
+        val (local, merged) = withContext(dispatcher) {
             // Cleared before reading, so a change made from here on starts another sync.
             val pending = settings.getBoolean(PENDING_KEY, defaultValue = false)
             settings.putBoolean(PENDING_KEY, false)
             val local = settings.readProgress()
             val merged = if (pending) local.mergedWith(remote) else remote.mergedWith(local)
             if (merged != local) settings.writeProgress(merged)
-            merged
+            local to merged
         }
+        // Told after the write, so screens that read the passport again see the new stamps.
+        if (merged != local) _pulled.tryEmit(Unit)
         if (merged != remote) api.saveProgress(session, merged)
     }
 

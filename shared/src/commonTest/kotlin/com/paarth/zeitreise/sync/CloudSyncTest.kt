@@ -3,8 +3,11 @@ package com.paarth.zeitreise.sync
 import com.russhwolf.settings.MapSettings
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -152,6 +155,32 @@ class CloudSyncTest {
         settle()
 
         assertEquals(listOf(GERMANY), device.readProgress().stamps)
+    }
+
+    @Test
+    fun tellsThePassportWhenASyncBringsNewStamps() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        val pulls = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { sync.pulled.toList(pulls) }
+        server.progress = SyncedProgress(stamps = listOf(GERMANY, JAPAN))
+
+        sync.sync()
+
+        assertEquals(1, pulls.size)
+    }
+
+    @Test
+    fun staysQuietWhenASyncBringsNothingNew() = runTest {
+        server.progress = SyncedProgress(stamps = listOf(INDIA))
+        val sync = cloudSync()
+        sync.signedIn()
+        val pulls = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { sync.pulled.toList(pulls) }
+
+        sync.sync()
+
+        assertEquals(0, pulls.size)
     }
 
     @Test

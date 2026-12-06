@@ -103,7 +103,11 @@ internal val sharedModule: Module = module {
     }
     single<DayClock> { SystemDayClock }
     single<Passport> {
-        SyncingPassport(SettingsPassport(settings = get(), dispatcher = get()), trigger = get<CloudSync>())
+        SyncingPassport(
+            SettingsPassport(settings = get(), dispatcher = get()),
+            trigger = get<CloudSync>(),
+            pulled = get<CloudSync>().pulled,
+        )
     }
     single<WikipediaRepository> { KtorWikipediaRepository(client = get(), cache = get(), dispatcher = get()) }
     single<DemoGuide> {

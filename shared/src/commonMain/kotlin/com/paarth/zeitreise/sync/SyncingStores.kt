@@ -4,9 +4,17 @@ import com.paarth.zeitreise.data.OnboardingStore
 import com.paarth.zeitreise.data.Passport
 import com.paarth.zeitreise.data.QuizStore
 import com.paarth.zeitreise.domain.Country
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
-/** A [Passport] that tells [trigger] about every change, so it reaches the user's other devices. */
-internal class SyncingPassport(private val local: Passport, private val trigger: SyncTrigger) : Passport by local {
+/** A [Passport] that tells [trigger] about every change, and reports what [pulled] brings from other devices. */
+internal class SyncingPassport(
+    private val local: Passport,
+    private val trigger: SyncTrigger,
+    pulled: Flow<Unit> = emptyFlow(),
+) : Passport by local {
+    override val outsideChanges: Flow<Unit> = pulled
+
     override suspend fun stamp(country: Country): Boolean = local.stamp(country).also { isNew ->
         if (isNew) trigger.changed()
     }

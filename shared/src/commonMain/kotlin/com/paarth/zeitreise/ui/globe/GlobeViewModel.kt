@@ -83,6 +83,14 @@ internal class GlobeViewModel(
                     storyTeller.storiesFor(place).collect { _story.value = it }
                 }
         }
+        viewModelScope.launch {
+            // A sync can bring stamps and a home country from another device.
+            passport.outsideChanges.collect {
+                recountStamps()
+                val homeKey = passport.home()
+                updateReady { state -> state.copy(home = state.countries.firstOrNull { it.passportKey == homeKey }) }
+            }
+        }
     }
 
     /** Shows the next fact, wrapping around after the last. */
