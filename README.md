@@ -28,6 +28,8 @@
 
 **Zeitreise** (German for "time travel") is a cross-platform app for Android, iOS and the web that turns geography into something you can touch. You spin a 3D globe, tap any country to meet it, and an AI guide grounded in Wikipedia tells you something surprising about it and drops pins on the places worth a visit. Press Time Travel and the borders melt back through 54 historical maps, from 123,000 BC to 2010, while famous landmarks rise and fall with the years. A globe quiz, a passport of stamps and a country of the day turn exploring into a habit. One Kotlin codebase runs all three platforms, with 99% of the code shared.
 
+**[Watch the demo video](https://drive.google.com/file/d/1VSIlnn-KSe1UCdBO0f791_YdbfTHu_Ao/view?usp=sharing)** (under 5 minutes): every feature on Android, iOS and the web.
+
 **[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser). The hosted version has no Gemini key built in: to try the AI guide there, paste your own free key into the About card (see [Trying the AI guide](#trying-the-ai-guide)).
 
 ## At a Glance
