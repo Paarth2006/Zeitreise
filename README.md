@@ -47,8 +47,6 @@
 
 **[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser on a computer; Safari and iPhone browsers can't run it yet). The hosted version has no Gemini key built in: to try the AI guide there, paste your own free key into the About card (see [Trying the AI guide](#trying-the-ai-guide)).
 
-**[Download the Android app](https://github.com/Paarth2006/Zeitreise/releases/latest/download/Zeitreise-1.0.apk)** (17 MB, Android 7.0 or later). Open the file on your phone and allow the install when Android asks. Like the website, it has no Gemini key built in.
-
 ## At a Glance
 
 | | |
