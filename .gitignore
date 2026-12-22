@@ -9,6 +9,9 @@ build/
 
 # Local machine configuration and secrets
 local.properties
+*.jks
+*.keystore
+*.p12
 
 # Xcode
 xcuserdata/

@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+// The release key and its password live in ~/.gradle/gradle.properties, outside the repository. Without
+// them, as on CI or in a fresh clone, the release build still works and leaves the APK unsigned.
+val releaseKeystore = providers.gradleProperty("ZEITREISE_KEYSTORE")
+val releaseKeystorePassword = providers.gradleProperty("ZEITREISE_KEYSTORE_PASSWORD")
+
 android {
     namespace = "com.paarth.zeitreise"
     // The SDK ships API 37 as platform "android-37.0"; naming the minor level lets the IDE find it.
@@ -24,8 +29,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        if (releaseKeystore.isPresent && releaseKeystorePassword.isPresent) {
+            create("release") {
+                storeFile = file(releaseKeystore.get())
+                storePassword = releaseKeystorePassword.get()
+                keyAlias = "zeitreise"
+                // A PKCS12 keystore uses one password for the store and the key.
+                keyPassword = releaseKeystorePassword.get()
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
