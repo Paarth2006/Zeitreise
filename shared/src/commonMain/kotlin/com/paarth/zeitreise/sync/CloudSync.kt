@@ -134,7 +134,8 @@ internal class CloudSync(
             // A newer change restarts the wait, so a burst of changes syncs once.
             changes.collectLatest {
                 delay(SYNC_DELAY_MILLIS)
-                sync()
+                // Launched apart, so a newer change can't cancel it halfway and lose the session's new token.
+                scope.launch { sync() }
             }
         }
         // Picks up what other devices did while the app was closed.
@@ -191,7 +192,7 @@ internal class CloudSync(
                 api.refreshedSession(settings, dispatcher)
             } catch (refused: SupabaseException) {
                 // The session was ended elsewhere or expired, so the user has to sign in again.
-                if (refused.status in CLIENT_ERRORS) signedOut()
+                if (refused.endsSession()) signedOut()
                 throw refused
             }
             session?.let { exchange(api, it) }
@@ -207,10 +208,11 @@ internal class CloudSync(
     /** Merges this device's progress with the cloud's, and saves the result where it changed. */
     private suspend fun exchange(api: SupabaseApi, session: AuthSession) {
         val remote = api.loadProgress(session) ?: SyncedProgress()
+        // Cleared before reading, so a change made from here on starts another sync.
+        val pending = withContext(dispatcher) {
+            settings.getBoolean(PENDING_KEY, defaultValue = false).also { settings.putBoolean(PENDING_KEY, false) }
+        }
         val (local, merged) = withContext(dispatcher) {
-            // Cleared before reading, so a change made from here on starts another sync.
-            val pending = settings.getBoolean(PENDING_KEY, defaultValue = false)
-            settings.putBoolean(PENDING_KEY, false)
             val local = settings.readProgress()
             val merged = if (pending) local.mergedWith(remote) else remote.mergedWith(local)
             if (merged != local) settings.writeProgress(merged)
@@ -218,7 +220,14 @@ internal class CloudSync(
         }
         // Told after the write, so screens that read the passport again see the new stamps.
         if (merged != local) _pulled.tryEmit(Unit)
-        if (merged != remote) api.saveProgress(session, merged)
+        var saved = merged == remote
+        try {
+            if (!saved) api.saveProgress(session, merged)
+            saved = true
+        } finally {
+            // Otherwise the next sync would let the cloud's older home and name win over the user's change.
+            if (pending && !saved) settings.putBoolean(PENDING_KEY, true)
+        }
     }
 
     /** Runs [block] against the API, turning failures into an [AccountResult]. */
@@ -255,6 +264,9 @@ private suspend fun SupabaseApi.refreshedSession(settings: Settings, dispatcher:
 private fun Settings.forgetSession() {
     listOf(EMAIL_KEY, REFRESH_TOKEN_KEY, PENDING_KEY).forEach(::remove)
 }
+
+/** Whether the server refused the session itself, rather than being too busy to answer. */
+private fun SupabaseException.endsSession(): Boolean = status in CLIENT_ERRORS && status != TOO_MANY_REQUESTS
 
 /** What the user can do about this error. */
 private fun SupabaseException.failure(): AccountFailure = when {

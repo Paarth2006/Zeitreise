@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -45,6 +46,15 @@ internal class FakeSupabase {
     /** When set, signing in fails with this status, such as 429 after too many tries. */
     var signInStatus: HttpStatusCode? = null
 
+    /** When set, saving progress fails the way a browser reports a lost connection, while the rest still works. */
+    var savingFails = false
+
+    /** How long refreshing a session takes, in milliseconds. */
+    var refreshMillis = 0L
+
+    /** The refresh token that works now. Each refresh replaces it, and the old one stops working. */
+    private var refreshToken: String? = null
+
     /** When set, every request fails the way a browser reports a server it can't reach. */
     var unreachable = false
 
@@ -64,7 +74,7 @@ internal class FakeSupabase {
         return SupabaseApi(client, url = PROJECT_URL, key = PROJECT_KEY)
     }
 
-    private fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
+    private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         requests += request
         if (unreachable) throw FailedFetch()
         val body = (request.body as? TextContent)?.text.orEmpty()
@@ -72,7 +82,7 @@ internal class FakeSupabase {
             HttpMethod.Post to "/auth/v1/signup" -> signUp(body)
             HttpMethod.Post to "/auth/v1/token" -> when (request.url.parameters["grant_type"]) {
                 "password" -> signIn(body)
-                else -> refreshStatus?.let { respond("{}", it) } ?: ok(session(ADA))
+                else -> refresh(body)
             }
             HttpMethod.Post to "/auth/v1/logout" -> respond("", HttpStatusCode.NoContent)
             HttpMethod.Post to "/rest/v1/rpc/delete_account" -> {
@@ -82,6 +92,7 @@ internal class FakeSupabase {
             }
             HttpMethod.Get to "/rest/v1/progress" -> ok(rows())
             HttpMethod.Post to "/rest/v1/progress" -> {
+                if (savingFails) throw FailedFetch()
                 val data = json.parseToJsonElement(body).jsonObject.getValue("data")
                 progress = json.decodeFromJsonElement(SyncedProgress.serializer(), data)
                 respond("", HttpStatusCode.Created)
@@ -113,6 +124,21 @@ internal class FakeSupabase {
         }
     }
 
+    private suspend fun MockRequestHandleScope.refresh(body: String): HttpResponseData {
+        val token = json.parseToJsonElement(body).jsonObject.getValue("refresh_token").jsonPrimitive.content
+        val refusal = refreshStatus
+        return when {
+            refusal != null -> respond("{}", refusal)
+            token != refreshToken -> error(HttpStatusCode.BadRequest, "refresh_token_already_used")
+            else -> {
+                // The token is replaced before the answer arrives, so an answer nobody waits for loses the session.
+                val answer = session(ADA)
+                delay(refreshMillis)
+                ok(answer)
+            }
+        }
+    }
+
     private fun credentials(body: String): Pair<String, String> {
         val fields = json.parseToJsonElement(body).jsonObject
         return fields.getValue("email").jsonPrimitive.content to fields.getValue("password").jsonPrimitive.content
@@ -128,6 +154,7 @@ internal class FakeSupabase {
 
     private fun session(email: String): String {
         sessions++
+        refreshToken = "refresh-$sessions"
         return """
             { "access_token": "access-$sessions", "refresh_token": "refresh-$sessions", "expires_in": 3600,
               "user": { "id": "user-1", "email": "$email" } }

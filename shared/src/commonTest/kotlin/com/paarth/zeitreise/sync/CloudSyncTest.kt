@@ -24,6 +24,10 @@ private const val JAPAN = "Q17"
 /** Longer than the wait before a sync, in milliseconds. */
 private const val SETTLE_MILLIS = 5_000L
 
+/** A slow session refresh, and a moment after the wait before a sync that falls inside it, in milliseconds. */
+private const val SLOW_REFRESH_MILLIS = 1_000L
+private const val DURING_SYNC_MILLIS = 2_500L
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CloudSyncTest {
 
@@ -191,6 +195,52 @@ class CloudSyncTest {
 
         assertEquals(AccountResult.Failed(AccountFailure.Rejected), sync.sync())
         assertEquals(AccountState.SignedOut, sync.state.value)
+    }
+
+    @Test
+    fun staysSignedInWhenTheServerIsTooBusyToRefreshTheSession() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        server.refreshStatus = HttpStatusCode.TooManyRequests
+
+        assertEquals(AccountResult.Failed(AccountFailure.TooManyTries), sync.sync())
+        assertEquals(AccountState.SignedIn(ADA), sync.state.value)
+    }
+
+    @Test
+    fun sendsAChangeAgainWhenSavingItFailed() = runTest {
+        server.progress = SyncedProgress(home = INDIA)
+        val sync = cloudSync()
+        sync.signedIn()
+        device.writeProgress(device.readProgress().copy(home = JAPAN))
+        server.savingFails = true
+        sync.changed()
+        settle()
+
+        server.savingFails = false
+        sync.sync()
+
+        assertEquals(JAPAN, device.readProgress().home)
+        assertEquals(JAPAN, server.progress?.home)
+    }
+
+    @Test
+    fun staysSignedInWhenAChangeIsMadeDuringASync() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        server.refreshMillis = SLOW_REFRESH_MILLIS
+        device.writeProgress(SyncedProgress(stamps = listOf(INDIA)))
+        sync.changed()
+        // Past the wait before a sync, so the first sync is waiting for its new session.
+        advanceTimeBy(DURING_SYNC_MILLIS)
+
+        device.writeProgress(SyncedProgress(stamps = listOf(INDIA, JAPAN)))
+        sync.changed()
+        settle()
+        settle()
+
+        assertEquals(AccountState.SignedIn(ADA), sync.state.value)
+        assertEquals(listOf(INDIA, JAPAN), server.progress?.stamps)
     }
 
     @Test
