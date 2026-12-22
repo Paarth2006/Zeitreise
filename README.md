@@ -1,6 +1,17 @@
 # Zeitreise
 
 <p align="center">
+  <a href="https://kotlinlang.org/docs/multiplatform.html"><img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.21"/></a>
+  <a href="https://www.jetbrains.com/compose-multiplatform/"><img src="https://img.shields.io/badge/Compose_Multiplatform-1.12.2-4285F4?logo=jetpackcompose&amp;logoColor=white" alt="Compose Multiplatform 1.12.2"/></a>
+  <a href="#android"><img src="https://img.shields.io/badge/Android-7.0+-3DDC84?logo=android&amp;logoColor=white" alt="Android 7.0 or later"/></a>
+  <a href="#ios"><img src="https://img.shields.io/badge/iOS-000000?logo=apple&amp;logoColor=white" alt="iOS"/></a>
+  <a href="#web"><img src="https://img.shields.io/badge/Web-Wasm-654FF0?logo=webassembly&amp;logoColor=white" alt="Web with WebAssembly"/></a>
+  <a href="https://github.com/Paarth2006/Zeitreise/actions/workflows/ci.yml"><img src="https://github.com/Paarth2006/Zeitreise/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"/></a>
+  <a href="https://github.com/Paarth2006/Zeitreise/releases/latest"><img src="https://img.shields.io/github/v/release/Paarth2006/Zeitreise?label=Release" alt="Latest release"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT license"/></a>
+</p>
+
+<p align="center">
   <img src="App_ScreenShots/Time_Travel.gif" alt="Today's borders on the globe dissolve into the world of 1492" width="60%"/>
 </p>
 
