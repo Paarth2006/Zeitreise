@@ -1,5 +1,9 @@
 # Zeitreise
 
+<p align="center">
+  <img src="App_ScreenShots/Time_Travel.gif" alt="Today's borders on the globe dissolve into the world of 1492" width="60%"/>
+</p>
+
 ## Table of Contents
 - [At a Glance](#at-a-glance)
 - [A Two-Minute Tour](#a-two-minute-tour)
@@ -30,7 +34,9 @@
 
 **[Watch the demo video](https://drive.google.com/file/d/1VSIlnn-KSe1UCdBO0f791_YdbfTHu_Ao/view?usp=sharing)** (under 5 minutes): every feature on Android, iOS and the web.
 
-**[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser). The hosted version has no Gemini key built in: to try the AI guide there, paste your own free key into the About card (see [Trying the AI guide](#trying-the-ai-guide)).
+**[Try it in your browser](https://paarth2006.github.io/Zeitreise/)**, with nothing to install (use Chrome or another Chromium-based browser on a computer; Safari and iPhone browsers can't run it yet). The hosted version has no Gemini key built in: to try the AI guide there, paste your own free key into the About card (see [Trying the AI guide](#trying-the-ai-guide)).
+
+**[Download the Android app](https://github.com/Paarth2006/Zeitreise/releases/latest/download/Zeitreise-1.0.apk)** (17 MB, Android 7.0 or later). Open the file on your phone and allow the install when Android asks. Like the website, it has no Gemini key built in.
 
 ## At a Glance
 
