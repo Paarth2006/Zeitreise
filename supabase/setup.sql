@@ -27,6 +27,14 @@ drop policy if exists "Change own progress" on public.progress;
 create policy "Change own progress" on public.progress
     for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
+-- Only signed-in users can reach the table at all, and only for what the app does with it.
+revoke all on table public.progress from anon, authenticated;
+grant select, insert, update on table public.progress to authenticated;
+
+-- A full passport takes about 3 KB, so this leaves room but stops anyone from filling the database.
+alter table public.progress drop constraint if exists progress_data_size;
+alter table public.progress add constraint progress_data_size check (octet_length(data::text) <= 16384);
+
 -- Keeps updated_at current on every save.
 create or replace function public.touch_progress() returns trigger
     language plpgsql set search_path = '' as $$
