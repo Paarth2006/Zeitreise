@@ -300,6 +300,10 @@ The app opens at `http://localhost:8080`. Every push to `main` that passes all c
 #### Releasing
 Signing, version numbers and the answers for Google Play and the App Store are in [`STORE_RELEASE.md`](STORE_RELEASE.md).
 
+## Contributing
+
+Bug reports, corrections, ideas and code are welcome. Start with the [contributing guide](CONTRIBUTING.md). Please report security problems [privately](SECURITY.md). What works with assistive technology, and what doesn't yet, is in [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
+
 ## Future Steps
 
 1) **More to explore**

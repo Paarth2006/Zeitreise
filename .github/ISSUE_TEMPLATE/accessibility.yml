@@ -1,0 +1,30 @@
+name: Accessibility barrier
+description: Something makes the app hard or impossible for you to use
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please share only what you are comfortable with.
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What were you trying to do, and what got in the way?
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - Web
+    validations:
+      required: true
+  - type: input
+    id: technology
+    attributes:
+      label: Assistive technology or setting
+      description: Optional.
+      placeholder: TalkBack, VoiceOver, large text, keyboard only
