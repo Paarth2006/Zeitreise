@@ -3,10 +3,14 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-// The release key and its password live in ~/.gradle/gradle.properties, outside the repository. Without
-// them, as on CI or in a fresh clone, the release build still works and leaves the APK unsigned.
-val releaseKeystore = providers.gradleProperty("ZEITREISE_KEYSTORE")
-val releaseKeystorePassword = providers.gradleProperty("ZEITREISE_KEYSTORE_PASSWORD")
+// The release key and its password live outside the repository: in ~/.gradle/gradle.properties, or in
+// environment variables of the same name. Without them, as on CI or in a fresh clone, the release
+// build still works and leaves the APK and the app bundle unsigned.
+fun releaseSetting(name: String): Provider<String> =
+    providers.gradleProperty(name).orElse(providers.environmentVariable(name))
+
+val releaseKeystore: Provider<String> = releaseSetting("ZEITREISE_KEYSTORE")
+val releaseKeystorePassword: Provider<String> = releaseSetting("ZEITREISE_KEYSTORE_PASSWORD")
 
 android {
     namespace = "com.paarth.zeitreise"
@@ -21,8 +25,9 @@ android {
         applicationId = "com.paarth.zeitreise"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.0.1"
+        // Google Play accepts each code once. iosApp/Configuration/Config.xcconfig holds the same two numbers.
+        versionCode = 3
+        versionName = "1.1.0"
     }
     packaging {
         resources {
@@ -43,7 +48,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
