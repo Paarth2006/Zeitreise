@@ -2,10 +2,13 @@ name: Web app
 
 # Builds the web app from main and publishes it on GitHub Pages, so it can be tried in a browser
 # without building anything. It runs on the bundled demo guide: no Gemini key is ever passed here.
+#
+# It starts once every check and test in the CI workflow has passed, so a broken commit never goes live.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,9 +21,17 @@ concurrency:
 
 jobs:
   build:
+    # Only pushes to this repository: a pull request from a fork's own main branch also ends up here.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The commit that was tested, not whatever was pushed since.
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -37,6 +48,9 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: ./gradlew :webApp:wasmJsBrowserDistribution
+
+      - name: Look for secrets in the finished site
+        run: scripts/check-secrets.sh webApp/build/dist/wasmJs/productionExecutable
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
