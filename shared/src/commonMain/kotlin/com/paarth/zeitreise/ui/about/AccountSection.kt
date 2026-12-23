@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -136,7 +137,8 @@ private fun SignInForm(state: AccountUiState.SignedOut, actions: AccountActions)
     // Kept here rather than in the view model, so each keystroke lands at once, however fast.
     // Left behind when the form goes away after signing in, so the password isn't kept.
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // Not saveable, because Android writes saved state to disk.
+    var password by remember { mutableStateOf("") }
     val signIn = { actions.signIn(email.trim(), password) }
     Text(
         text = stringResource(Res.string.account_heading),
