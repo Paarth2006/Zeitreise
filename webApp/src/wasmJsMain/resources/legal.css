@@ -1,0 +1,45 @@
+body {
+    margin: 0;
+    background-color: #070B14;
+    color: #E8EEF9;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+}
+
+main, footer {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+h1, h2 {
+    line-height: 1.25;
+}
+
+h2 {
+    margin-top: 32px;
+    font-size: 20px;
+}
+
+a {
+    color: #8AB8FF;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid #26324A;
+    text-align: left;
+    vertical-align: top;
+}
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 14px;
+}
