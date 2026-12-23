@@ -26,9 +26,12 @@ fun publicSetting(name: String): String =
 /** Escapes [value] for a Kotlin string literal. */
 fun kotlinString(value: String): String = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
 
+// -PpublicBuild leaves the Gemini key out, for an app that other people will download.
+val isPublicBuild: Boolean = providers.gradleProperty("publicBuild").isPresent
+
 val generateApiKeys by tasks.registering {
     // Escaped here, while configuring, because the task action can't call functions of this script.
-    val gemini = kotlinString(localProperty("GEMINI_API_KEY"))
+    val gemini = kotlinString(if (isPublicBuild) "" else localProperty("GEMINI_API_KEY"))
     val supabaseUrl = kotlinString(publicSetting("SUPABASE_URL").trimEnd('/'))
     val supabaseKey = kotlinString(publicSetting("SUPABASE_ANON_KEY"))
     val outputDir = layout.buildDirectory.dir("generated/apiKeys/commonMain/kotlin")

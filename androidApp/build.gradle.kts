@@ -61,3 +61,21 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }
+
+// Anyone can read a key out of an APK, so a release build stops if the Gemini key would end up in it.
+val checkReleaseHasNoGeminiKey = tasks.register("checkReleaseHasNoGeminiKey") {
+    dependsOn(":shared:generateApiKeys")
+    val keys = rootProject.file(
+        "shared/build/generated/apiKeys/commonMain/kotlin/com/paarth/zeitreise/ai/ApiKeys.kt",
+    )
+    inputs.file(keys)
+    doLast {
+        check("GEMINI_API_KEY: String = \"\"" in keys.readText()) {
+            "This release would contain the Gemini key from local.properties. Add -PpublicBuild to leave it out."
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(checkReleaseHasNoGeminiKey)
+}
