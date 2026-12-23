@@ -23,9 +23,12 @@
     <string name="search_in_country">In %1$s</string>
     <string name="about_title">Zeitreise</string>
     <string name="about_body">Spin the globe, open a country, explore its states and the places worth a visit, travel back through the centuries, or test yourself in the globe quiz. Zeitreise runs on Android, iOS and the web from one Kotlin Multiplatform codebase.</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms and sources</string>
+    <string name="globe_failed">The globe couldn’t be loaded.</string>
     <string name="about_credits_heading">Data and credits</string>
     <string name="about_credit_wikipedia">Place descriptions and facts: Wikipedia, under the Creative Commons Attribution-ShareAlike licence (CC BY-SA). Articles are found through Wikidata.</string>
-    <string name="about_credit_ai">With a Gemini API key, the AI guide writes its stories from the Wikipedia article alone.</string>
+    <string name="about_credit_ai">With a Gemini API key of your own, the AI guide writes its stories from the Wikipedia article alone. AI answers can still be wrong. Without a key, stories come from Wikipedia and the bundled guidebook, and nothing is sent to Google.</string>
     <string name="about_credit_natural_earth">Country, state and province outlines: Natural Earth, in the public domain.</string>
     <string name="about_close">Close About</string>
     <string name="story_asking_ai">The AI guide is writing its own story…</string>
@@ -40,7 +43,7 @@
     <string name="story_daily_limit">The AI guide has told enough stories for today. Wikipedia takes over until tomorrow.</string>
     <string name="story_ai_unavailable">The AI guide couldn’t answer this time.</string>
     <string name="story_no_article">Wikipedia has no article about this place yet.</string>
-    <string name="story_failed">Couldn’t reach Wikipedia.</string>
+    <string name="story_failed">Couldn’t reach Wikipedia. Check your connection, or try again in a moment.</string>
     <string name="story_retry">Try again</string>
     <string name="story_did_you_know">Did you know?</string>
     <string name="story_next_fact">Next fact</string>
@@ -52,7 +55,7 @@
         <item quantity="other">%1$d places pinned on the globe. Tap a pin or a name to open one.</item>
     </plurals>
     <string name="explore_none">The guide has no places to suggest here yet.</string>
-    <string name="explore_failed">Couldn’t reach Wikipedia to check the places.</string>
+    <string name="explore_failed">Couldn’t reach Wikipedia to check the places. Check your connection, or try again in a moment.</string>
     <string name="explore_source_ai">Chosen by the AI guide, checked against Wikipedia</string>
     <string name="explore_source_curated">From the Zeitreise guidebook, checked against Wikipedia</string>
     <string name="explore_source_wikipedia">Well-known sights found on Wikipedia</string>
@@ -64,7 +67,7 @@
     <string name="time_travel_today">Today</string>
     <string name="time_travel_year">Year</string>
     <string name="time_travel_loading">Unrolling the map of %1$s…</string>
-    <string name="time_travel_failed">Couldn’t load the map of %1$s.</string>
+    <string name="time_travel_failed">Couldn’t load the map of %1$s. Check your connection, or try again in a moment.</string>
     <plurals name="time_travel_realms">
         <item quantity="one">%1$d realm on the map. Tap it to meet it.</item>
         <item quantity="other">%1$d realms on the map. Tap one to meet it.</item>
@@ -112,7 +115,7 @@
         <item quantity="other">Capitals %1$s</item>
     </plurals>
     <string name="account_heading">Sync across devices</string>
-    <string name="account_body">Create an account to keep your passport, home country and best quiz score on every device. Only your email and progress are stored.</string>
+    <string name="account_body">Create an account to keep your passport, home country and best quiz score on every device. Only your email and progress are stored. Progress already on this device is added the first time someone signs in.</string>
     <string name="account_email_hint">Email address</string>
     <string name="account_password_hint">Password (6+ characters)</string>
     <string name="account_email_problem">Enter an email like name@example.com.</string>
@@ -123,9 +126,11 @@
     <string name="account_sync_now">Sync now</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
-    <string name="account_delete_confirm">Delete your account and the progress saved in it? This can not be undone. Your progress stays on this device.</string>
+    <string name="account_delete_confirm">Delete your account and the progress saved in it? This can not be undone. Your progress stays on this device, and is added to the next account that signs in here.</string>
     <string name="account_delete_keep">Keep it</string>
     <string name="account_delete_yes">Delete</string>
+    <string name="account_deleting">Deleting…</string>
+    <string name="account_deleted">Your account and everything saved in it are deleted.</string>
     <string name="account_busy">Just a moment…</string>
     <string name="account_failure_offline">Could not reach the server. Check your connection and try again.</string>
     <string name="account_failure_bad_email">That email address is not valid. Check it and try again.</string>
@@ -133,6 +138,7 @@
     <string name="account_failure_exists">There is already an account for this email. Sign in instead.</string>
     <string name="account_failure_weak_password">Choose a password with at least 6 characters.</string>
     <string name="account_failure_too_many">Too many tries. Wait a few minutes and try again.</string>
+    <string name="account_failure_session_ended">You were signed out, because this session has ended. Sign in again to go on.</string>
     <string name="account_failure_rejected">Something went wrong. Please try again.</string>
     <string name="passport_title">Passport</string>
     <string name="passport_progress">%1$d of %2$d countries and territories stamped</string>

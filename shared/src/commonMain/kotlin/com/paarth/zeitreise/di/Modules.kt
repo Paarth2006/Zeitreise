@@ -22,6 +22,7 @@ import com.paarth.zeitreise.data.KtorWikipediaRepository
 import com.paarth.zeitreise.data.LandmarkHistory
 import com.paarth.zeitreise.data.OnboardingStore
 import com.paarth.zeitreise.data.Passport
+import com.paarth.zeitreise.data.ProgressStore
 import com.paarth.zeitreise.data.QuizStore
 import com.paarth.zeitreise.data.ResponseCache
 import com.paarth.zeitreise.data.SettingsFactCursor
@@ -32,10 +33,14 @@ import com.paarth.zeitreise.data.SettingsResponseCache
 import com.paarth.zeitreise.data.SubdivisionRepository
 import com.paarth.zeitreise.data.SystemDayClock
 import com.paarth.zeitreise.data.WikipediaRepository
+import com.paarth.zeitreise.data.bePatient
+import com.paarth.zeitreise.data.platformVault
+import com.paarth.zeitreise.data.secretSettings
 import com.paarth.zeitreise.sync.Account
 import com.paarth.zeitreise.sync.CloudSync
 import com.paarth.zeitreise.sync.SUPABASE_ANON_KEY
 import com.paarth.zeitreise.sync.SUPABASE_URL
+import com.paarth.zeitreise.sync.SavedSession
 import com.paarth.zeitreise.sync.SupabaseApi
 import com.paarth.zeitreise.sync.SyncingOnboardingStore
 import com.paarth.zeitreise.sync.SyncingPassport
@@ -58,8 +63,12 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import zeitreise.shared.generated.resources.Res
+
+/** Names the settings that hold secrets. */
+private val SECRETS = named("secrets")
 
 /** Path of the bundled demo stories. */
 private const val DEMO_STORIES = "files/guide/stories.json"
@@ -75,36 +84,40 @@ private const val HISTORIC_LANDMARKS = "files/history/landmarks.json"
 internal val sharedModule: Module = module {
     single<CoroutineDispatcher> { Dispatchers.Default }
     single<Settings> { Settings() }
+    // Apart from the other settings, because these must never end up in a backup.
+    single<Settings>(SECRETS) { secretSettings(plain = get(), vault = platformVault()) }
     // Ktor picks the engine for each platform: OkHttp, Darwin or the browser's fetch.
-    single { HttpClient() }
+    single { HttpClient { bePatient() } }
     single<ResponseCache> { SettingsResponseCache(settings = get()) }
     single<FactCursor> { SettingsFactCursor(settings = get()) }
+    // One for the whole app: the stores and the sync take turns through its lock.
+    single { ProgressStore(settings = get(), dispatcher = get()) }
     single<CountryRepository> { BundledCountryRepository(dispatcher = get()) }
     single<SubdivisionRepository> { BundledSubdivisionRepository(dispatcher = get()) }
     single {
         CloudSync(
             api = supabaseApi(client = get()),
-            settings = get(),
+            session = SavedSession(secrets = get(SECRETS), dispatcher = get()),
+            progress = get(),
             // Lives as long as the app, so a sync started by a change finishes after the screen that made it.
             scope = CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>()),
-            dispatcher = get(),
         )
     }
     single<Account> { get<CloudSync>() }
     // Each store tells the sync about its changes, so they reach the user's other devices.
     single<OnboardingStore> {
         SyncingOnboardingStore(
-            SettingsOnboardingStore(settings = get(), dispatcher = get()),
+            SettingsOnboardingStore(progress = get()),
             trigger = get<CloudSync>(),
         )
     }
     single<QuizStore> {
-        SyncingQuizStore(SettingsQuizStore(settings = get(), dispatcher = get()), trigger = get<CloudSync>())
+        SyncingQuizStore(SettingsQuizStore(progress = get()), trigger = get<CloudSync>())
     }
     single<DayClock> { SystemDayClock }
     single<Passport> {
         SyncingPassport(
-            SettingsPassport(settings = get(), dispatcher = get()),
+            SettingsPassport(progress = get()),
             trigger = get<CloudSync>(),
             pulled = get<CloudSync>().pulled,
         )
@@ -117,7 +130,7 @@ internal val sharedModule: Module = module {
         )
     }
     // The key comes from local.properties, or from the user in the About card.
-    single { GeminiKeyStore(settings = get(), builtInKey = GEMINI_API_KEY) }
+    single { GeminiKeyStore(settings = get(SECRETS), builtInKey = GEMINI_API_KEY) }
     single { GeminiCallBudget(settings = get()) }
     single {
         GeminiGuides(keys = get()) { key ->

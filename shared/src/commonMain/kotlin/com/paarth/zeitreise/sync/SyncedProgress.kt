@@ -6,6 +6,7 @@ import com.paarth.zeitreise.data.HOME_KEY
 import com.paarth.zeitreise.data.ONBOARDING_COMPLETE_KEY
 import com.paarth.zeitreise.data.STAMPS_KEY
 import com.paarth.zeitreise.data.STAMP_SEPARATOR
+import com.paarth.zeitreise.data.readStamps
 import com.russhwolf.settings.Settings
 import kotlinx.serialization.Serializable
 
@@ -33,7 +34,7 @@ internal fun SyncedProgress.mergedWith(other: SyncedProgress): SyncedProgress = 
 
 /** Reads the progress saved on this device, from the keys the passport, quiz and onboarding stores use. */
 internal fun Settings.readProgress(): SyncedProgress = SyncedProgress(
-    stamps = getString(STAMPS_KEY, defaultValue = "").split(STAMP_SEPARATOR).filter { it.isNotEmpty() },
+    stamps = readStamps(),
     home = getStringOrNull(HOME_KEY),
     holder = getStringOrNull(HOLDER_KEY),
     bestQuizScore = getInt(BEST_SCORE_KEY, defaultValue = 0),

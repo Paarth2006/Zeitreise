@@ -8,6 +8,8 @@ import com.paarth.zeitreise.domain.HistoricLandmark
 import com.paarth.zeitreise.domain.Landmark
 import com.paarth.zeitreise.domain.Subdivision
 import com.paarth.zeitreise.domain.Territory
+import com.paarth.zeitreise.domain.WikiArticle
+import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,7 @@ internal class ExploreViewModel(private val explore: ExploreRepository) : ViewMo
 
     private var exploreJob: Job? = null
     private var factsJob: Job? = null
+    private var lastHistoric: HistoricLandmark? = null
 
     /**
      * Finds places in [subdivision], or in the whole [country] if it's `null`, unless they are
@@ -69,10 +72,19 @@ internal class ExploreViewModel(private val explore: ExploreRepository) : ViewMo
         }
     }
 
-    /** Opens the card for a historic landmark once its article is loaded. */
+    /** Opens the card for a historic landmark once its article is loaded, or says that it couldn't be. */
     fun openHistoric(pin: HistoricLandmark) {
         factsJob?.cancel()
-        factsJob = viewModelScope.launch { explore.landmarkFor(pin)?.let(::open) }
+        lastHistoric = pin
+        factsJob = viewModelScope.launch {
+            val landmark = explore.landmarkFor(pin)
+            if (landmark != null) open(landmark) else _openCard.value = pin.unreachableCard()
+        }
+    }
+
+    /** Tries again to open the historic landmark whose article couldn't be loaded. */
+    fun retryHistoric() {
+        lastHistoric?.let(::openHistoric)
     }
 
     /** Closes the place card. */
@@ -81,3 +93,18 @@ internal class ExploreViewModel(private val explore: ExploreRepository) : ViewMo
         _openCard.value = null
     }
 }
+
+/** The card for a landmark whose article couldn't be loaded: its name and where to read about it. */
+private fun HistoricLandmark.unreachableCard() = LandmarkCard(
+    landmark = Landmark(
+        name = name,
+        article = WikiArticle(
+            title = wikipediaTitle,
+            extract = "",
+            pageUrl = "https://en.wikipedia.org/wiki/${wikipediaTitle.replace(' ', '_').encodeURLPathPart()}",
+        ),
+        location = location,
+    ),
+    facts = emptyList(),
+    unreachable = true,
+)

@@ -9,7 +9,7 @@ internal sealed interface GlobeUiState {
     data object Loading : GlobeUiState
 
     /** The outlines couldn't be loaded. */
-    data class Failed(val message: String) : GlobeUiState
+    data object Failed : GlobeUiState
 
     /**
      * The globe is ready to draw.

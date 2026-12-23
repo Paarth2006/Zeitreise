@@ -11,7 +11,7 @@ class SettingsOnboardingStoreTest {
 
     @Test
     fun isNotCompleteOnAFreshInstall() = runTest {
-        val store = SettingsOnboardingStore(MapSettings(), StandardTestDispatcher(testScheduler))
+        val store = SettingsOnboardingStore(ProgressStore(MapSettings(), StandardTestDispatcher(testScheduler)))
 
         assertFalse(store.isComplete())
     }
@@ -19,10 +19,10 @@ class SettingsOnboardingStoreTest {
     @Test
     fun remembersCompletionAcrossStoresSharingTheSameSettings() = runTest {
         val settings = MapSettings()
-        val dispatcher = StandardTestDispatcher(testScheduler)
+        val progress = ProgressStore(settings, StandardTestDispatcher(testScheduler))
 
-        SettingsOnboardingStore(settings, dispatcher).markComplete()
+        SettingsOnboardingStore(progress).markComplete()
 
-        assertTrue(SettingsOnboardingStore(settings, dispatcher).isComplete())
+        assertTrue(SettingsOnboardingStore(progress).isComplete())
     }
 }

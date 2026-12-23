@@ -9,7 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -49,7 +49,8 @@ internal fun GuideKeyViewModel.actions(): GuideKeyActions = GuideKeyActions(save
 @Composable
 internal fun GuideKeySection(source: GeminiKeySource, actions: GuideKeyActions, modifier: Modifier = Modifier) {
     // Kept here, so each keystroke lands at once, and cleared once the key is saved.
-    var typed by rememberSaveable { mutableStateOf("") }
+    // Not saveable, because Android writes saved state to disk.
+    var typed by remember { mutableStateOf("") }
     val save = {
         actions.save(typed)
         typed = ""

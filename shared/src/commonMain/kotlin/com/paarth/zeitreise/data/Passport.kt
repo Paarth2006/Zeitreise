@@ -3,12 +3,8 @@ package com.paarth.zeitreise.data
 import com.paarth.zeitreise.domain.Country
 import com.paarth.zeitreise.domain.passportKey
 import com.russhwolf.settings.Settings
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /** Settings key for the stamps. */
 internal const val STAMPS_KEY = "passport_stamps"
@@ -53,40 +49,41 @@ internal interface Passport {
     suspend fun setHolder(name: String)
 }
 
-/** Saves the stamps in the platform's key-value storage. */
-internal class SettingsPassport(private val settings: Settings, private val dispatcher: CoroutineDispatcher) :
-    Passport {
-    // Prevents two quick stamps from overwriting each other.
-    private val lock = Mutex()
+/** Saves the passport in the [progress] on this device. */
+internal class SettingsPassport(private val progress: ProgressStore) : Passport {
 
-    override suspend fun stamps(): List<String> = withContext(dispatcher) { lock.withLock { read() } }
+    override suspend fun stamps(): List<String> = progress.use { readStamps() }
 
-    override suspend fun stamp(country: Country): Boolean = withContext(dispatcher) {
-        lock.withLock {
-            val stamps = read()
-            val key = country.passportKey
-            (key !in stamps).also { isNew ->
-                if (isNew) settings.putString(STAMPS_KEY, (stamps + key).joinToString(STAMP_SEPARATOR))
-            }
-        }
+    override suspend fun stamp(country: Country): Boolean = progress.use { addStamp(country) }
+
+    override suspend fun home(): String? = progress.use { getStringOrNull(HOME_KEY) }
+
+    override suspend fun setHome(country: Country): Unit = progress.use {
+        putString(HOME_KEY, country.passportKey)
+        hasUnsyncedChanges = true
+        addStamp(country)
     }
 
-    override suspend fun home(): String? = withContext(dispatcher) { settings.getStringOrNull(HOME_KEY) }
+    override suspend fun holder(): String? = progress.use { getStringOrNull(HOLDER_KEY) }
 
-    override suspend fun setHome(country: Country) {
-        withContext(dispatcher) { settings.putString(HOME_KEY, country.passportKey) }
-        stamp(country)
+    override suspend fun setHolder(name: String): Unit = progress.use {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) remove(HOLDER_KEY) else putString(HOLDER_KEY, trimmed)
+        hasUnsyncedChanges = true
     }
+}
 
-    override suspend fun holder(): String? = withContext(dispatcher) { settings.getStringOrNull(HOLDER_KEY) }
+/** The saved stamps, oldest first. */
+internal fun Settings.readStamps(): List<String> =
+    getString(STAMPS_KEY, defaultValue = "").split(STAMP_SEPARATOR).filter { it.isNotEmpty() }
 
-    override suspend fun setHolder(name: String) {
-        withContext(dispatcher) {
-            val trimmed = name.trim()
-            if (trimmed.isEmpty()) settings.remove(HOLDER_KEY) else settings.putString(HOLDER_KEY, trimmed)
-        }
+/** Stamps [country] if it isn't stamped yet, and returns whether this was a new stamp. */
+private fun Settings.addStamp(country: Country): Boolean {
+    val stamps = readStamps()
+    val isNew = country.passportKey !in stamps
+    if (isNew) {
+        putString(STAMPS_KEY, (stamps + country.passportKey).joinToString(STAMP_SEPARATOR))
+        hasUnsyncedChanges = true
     }
-
-    private fun read(): List<String> =
-        settings.getString(STAMPS_KEY, defaultValue = "").split(STAMP_SEPARATOR).filter { it.isNotEmpty() }
+    return isNew
 }

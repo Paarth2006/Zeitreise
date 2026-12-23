@@ -4,6 +4,11 @@
     <dict>
         <key>CADisableMinimumFrameDurationOnPhone</key>
         <true/>
+        <!-- Only HTTPS and the Keychain are used, which are exempt from export documentation. -->
+        <key>ITSAppUsesNonExemptEncryption</key>
+        <false/>
+        <key>LSApplicationCategoryType</key>
+        <string>public.app-category.education</string>
         <key>UILaunchScreen</key>
         <dict>
             <key>UIColorName</key>

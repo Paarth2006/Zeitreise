@@ -70,7 +70,9 @@ import zeitreise.shared.generated.resources.Res
 import zeitreise.shared.generated.resources.place_close
 import zeitreise.shared.generated.resources.place_facts_loading
 import zeitreise.shared.generated.resources.place_photo
+import zeitreise.shared.generated.resources.story_failed
 import zeitreise.shared.generated.resources.story_read_more
+import zeitreise.shared.generated.resources.story_retry
 import zeitreise.shared.generated.resources.story_source_wikipedia
 
 /** Gap above the sheet where the globe stays visible. */
@@ -128,7 +130,12 @@ private val SHEET_SPRING = spring(
 
 /** A modal sheet for a pinned place, sliding up over the dimmed globe. */
 @Composable
-internal fun PlaceSheet(card: LandmarkCard?, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PlaceSheet(
+    card: LandmarkCard?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
+) {
     // Keep showing the last place while the sheet slides away.
     var lastShown by remember { mutableStateOf<LandmarkCard?>(null) }
     LaunchedEffect(card) { if (card != null) lastShown = card }
@@ -160,6 +167,7 @@ internal fun PlaceSheet(card: LandmarkCard?, onClose: () -> Unit, modifier: Modi
                 ModalSheet(
                     card = shown,
                     onClose = onClose,
+                    onRetry = onRetry,
                     floating = floating,
                     modifier = sheetModifier.animateEnterExit(
                         enter = slideInVertically(SHEET_SPRING) { height -> height },
@@ -173,7 +181,13 @@ internal fun PlaceSheet(card: LandmarkCard?, onClose: () -> Unit, modifier: Modi
 
 /** The sheet itself. */
 @Composable
-private fun ModalSheet(card: LandmarkCard, onClose: () -> Unit, floating: Boolean, modifier: Modifier = Modifier) {
+private fun ModalSheet(
+    card: LandmarkCard,
+    onClose: () -> Unit,
+    onRetry: () -> Unit,
+    floating: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val pull = remember { Animatable(0f) }
     LaunchedEffect(card.landmark) { pull.snapTo(0f) }
     val scope = rememberCoroutineScope()
@@ -220,6 +234,7 @@ private fun ModalSheet(card: LandmarkCard, onClose: () -> Unit, floating: Boolea
             }
             PlaceBody(
                 card = card,
+                onRetry = onRetry,
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
@@ -242,7 +257,7 @@ private fun Grabber(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PlaceBody(card: LandmarkCard, modifier: Modifier = Modifier) {
+private fun PlaceBody(card: LandmarkCard, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val article = card.landmark.article
     val uriHandler = LocalUriHandler.current
     Column(verticalArrangement = Arrangement.spacedBy(CARD_SPACING), modifier = modifier.fillMaxWidth()) {
@@ -258,9 +273,16 @@ private fun PlaceBody(card: LandmarkCard, modifier: Modifier = Modifier) {
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = PHOTO_PLACEHOLDER_ALPHA)),
             )
         }
-        Text(text = leadSentences(article.extract), style = MaterialTheme.typography.bodyLarge)
-        Facts(card.facts)
-        SecondaryLine(stringResource(Res.string.story_source_wikipedia))
+        if (card.unreachable) {
+            Text(text = stringResource(Res.string.story_failed), style = MaterialTheme.typography.bodyLarge)
+            GlassButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.story_retry), style = MaterialTheme.typography.titleMedium)
+            }
+        } else {
+            Text(text = leadSentences(article.extract), style = MaterialTheme.typography.bodyLarge)
+            Facts(card.facts)
+            SecondaryLine(stringResource(Res.string.story_source_wikipedia))
+        }
         GlassButton(
             onClick = { uriHandler.openUri(article.pageUrl) },
             prominent = true,

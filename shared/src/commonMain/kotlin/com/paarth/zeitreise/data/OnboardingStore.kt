@@ -1,9 +1,5 @@
 package com.paarth.zeitreise.data
 
-import com.russhwolf.settings.Settings
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
-
 /** Settings key for the onboarding flag. */
 internal const val ONBOARDING_COMPLETE_KEY = "onboarding_complete"
 
@@ -16,15 +12,15 @@ internal interface OnboardingStore {
     suspend fun markComplete()
 }
 
-/** Saves the flag in the platform's key-value storage (SharedPreferences, NSUserDefaults or localStorage). */
-internal class SettingsOnboardingStore(private val settings: Settings, private val dispatcher: CoroutineDispatcher) :
-    OnboardingStore {
+/** Saves the flag in the [progress] on this device. */
+internal class SettingsOnboardingStore(private val progress: ProgressStore) : OnboardingStore {
 
-    override suspend fun isComplete(): Boolean = withContext(dispatcher) {
-        settings.getBoolean(ONBOARDING_COMPLETE_KEY, defaultValue = false)
+    override suspend fun isComplete(): Boolean = progress.use {
+        getBoolean(ONBOARDING_COMPLETE_KEY, defaultValue = false)
     }
 
-    override suspend fun markComplete(): Unit = withContext(dispatcher) {
-        settings.putBoolean(ONBOARDING_COMPLETE_KEY, true)
+    override suspend fun markComplete(): Unit = progress.use {
+        putBoolean(ONBOARDING_COMPLETE_KEY, true)
+        hasUnsyncedChanges = true
     }
 }

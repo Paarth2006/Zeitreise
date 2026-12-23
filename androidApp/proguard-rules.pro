@@ -1,21 +1,6 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Ktor, kotlinx.serialization, Coil, Koin and Compose bring their own rules, and the app itself uses no
+# reflection. Supabase and Gemini are called through Ktor, so they need none either.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keeps line numbers, so a crash report can be read with the mapping.txt of its release.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

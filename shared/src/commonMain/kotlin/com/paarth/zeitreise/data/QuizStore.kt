@@ -1,9 +1,5 @@
 package com.paarth.zeitreise.data
 
-import com.russhwolf.settings.Settings
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
-
 /** Settings key for the best score. */
 internal const val BEST_SCORE_KEY = "quiz_best_score"
 
@@ -12,19 +8,20 @@ internal interface QuizStore {
     /** The best score so far, or 0 if no round was played. */
     suspend fun bestScore(): Int
 
-    /** Saves [score] as the new best. */
+    /** Saves [score] as the new best, unless the saved one is better. */
     suspend fun saveBestScore(score: Int)
 }
 
-/** Saves the best score in the platform's key-value storage. */
-internal class SettingsQuizStore(private val settings: Settings, private val dispatcher: CoroutineDispatcher) :
-    QuizStore {
+/** Saves the best score in the [progress] on this device. */
+internal class SettingsQuizStore(private val progress: ProgressStore) : QuizStore {
 
-    override suspend fun bestScore(): Int = withContext(dispatcher) {
-        settings.getInt(BEST_SCORE_KEY, defaultValue = 0)
-    }
+    override suspend fun bestScore(): Int = progress.use { getInt(BEST_SCORE_KEY, defaultValue = 0) }
 
-    override suspend fun saveBestScore(score: Int): Unit = withContext(dispatcher) {
-        settings.putInt(BEST_SCORE_KEY, score)
+    override suspend fun saveBestScore(score: Int): Unit = progress.use {
+        // A sync may have brought a better score from another device since the round ended.
+        if (score > getInt(BEST_SCORE_KEY, defaultValue = 0)) {
+            putInt(BEST_SCORE_KEY, score)
+            hasUnsyncedChanges = true
+        }
     }
 }

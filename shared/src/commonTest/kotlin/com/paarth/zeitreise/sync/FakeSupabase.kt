@@ -30,15 +30,21 @@ private class FailedFetch : Error("Fail to fetch")
 private val JSON_HEADERS = headersOf(HttpHeaders.ContentType, "application/json")
 
 /**
- * A pretend Supabase project for tests: it has accounts with passwords, keeps one progress row and
- * records every request.
+ * A pretend Supabase project for tests: it has accounts with passwords, keeps a progress row for each
+ * and records every request.
  */
 internal class FakeSupabase {
     /** The accounts, by email, with their passwords. */
     val accounts = mutableMapOf(ADA to ADA_PASSWORD)
 
-    /** The progress row saved in the cloud, if any. */
-    var progress: SyncedProgress? = null
+    private val rows = mutableMapOf<String, SyncedProgress>()
+
+    /** [ADA]'s progress row in the cloud, if any. */
+    var progress: SyncedProgress?
+        get() = progressOf(ADA)
+        set(value) {
+            if (value == null) rows.remove(ADA) else rows[ADA] = value
+        }
 
     /** When set, refreshing a session fails with this status, as when it was ended elsewhere. */
     var refreshStatus: HttpStatusCode? = null
@@ -52,6 +58,9 @@ internal class FakeSupabase {
     /** How long refreshing a session takes, in milliseconds. */
     var refreshMillis = 0L
 
+    /** Whose session the last access token belongs to. */
+    private var signedIn = ADA
+
     /** The refresh token that works now. Each refresh replaces it, and the old one stops working. */
     private var refreshToken: String? = null
 
@@ -62,6 +71,9 @@ internal class FakeSupabase {
 
     private var sessions = 0
     private val json = Json { ignoreUnknownKeys = true }
+
+    /** The progress row of the account for [email], if any. */
+    fun progressOf(email: String): SyncedProgress? = rows[email]
 
     /** A client for this server. */
     fun api(dispatcher: CoroutineDispatcher): SupabaseApi {
@@ -86,15 +98,15 @@ internal class FakeSupabase {
             }
             HttpMethod.Post to "/auth/v1/logout" -> respond("", HttpStatusCode.NoContent)
             HttpMethod.Post to "/rest/v1/rpc/delete_account" -> {
-                accounts.remove(ADA)
-                progress = null
+                accounts.remove(signedIn)
+                rows.remove(signedIn)
                 respond("", HttpStatusCode.NoContent)
             }
-            HttpMethod.Get to "/rest/v1/progress" -> ok(rows())
+            HttpMethod.Get to "/rest/v1/progress" -> ok(savedRows())
             HttpMethod.Post to "/rest/v1/progress" -> {
                 if (savingFails) throw FailedFetch()
                 val data = json.parseToJsonElement(body).jsonObject.getValue("data")
-                progress = json.decodeFromJsonElement(SyncedProgress.serializer(), data)
+                rows[signedIn] = json.decodeFromJsonElement(SyncedProgress.serializer(), data)
                 respond("", HttpStatusCode.Created)
             }
             else -> respond("{}", HttpStatusCode.NotFound)
@@ -132,7 +144,7 @@ internal class FakeSupabase {
             token != refreshToken -> error(HttpStatusCode.BadRequest, "refresh_token_already_used")
             else -> {
                 // The token is replaced before the answer arrives, so an answer nobody waits for loses the session.
-                val answer = session(ADA)
+                val answer = session(signedIn)
                 delay(refreshMillis)
                 ok(answer)
             }
@@ -147,17 +159,18 @@ internal class FakeSupabase {
     private fun MockRequestHandleScope.error(status: HttpStatusCode, code: String) =
         respond("""{"code":${status.value},"error_code":"$code","msg":"$code"}""", status, JSON_HEADERS)
 
-    private fun rows(): String =
-        progress?.let { "[{\"data\":${json.encodeToString(SyncedProgress.serializer(), it)}}]" } ?: "[]"
+    private fun savedRows(): String =
+        rows[signedIn]?.let { "[{\"data\":${json.encodeToString(SyncedProgress.serializer(), it)}}]" } ?: "[]"
 
     private fun MockRequestHandleScope.ok(text: String) = respond(text, HttpStatusCode.OK, JSON_HEADERS)
 
     private fun session(email: String): String {
         sessions++
+        signedIn = email
         refreshToken = "refresh-$sessions"
         return """
             { "access_token": "access-$sessions", "refresh_token": "refresh-$sessions", "expires_in": 3600,
-              "user": { "id": "user-1", "email": "$email" } }
+              "user": { "id": "id-of-$email", "email": "$email" } }
         """.trimIndent()
     }
 

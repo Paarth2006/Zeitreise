@@ -1,6 +1,7 @@
 package com.paarth.zeitreise.domain
 
 import com.paarth.zeitreise.globe.GeoPoint
+import com.paarth.zeitreise.globe.geoPointOrNull
 import kotlinx.serialization.Serializable
 
 /**
@@ -24,7 +25,7 @@ internal data class WikiArticle(
     val latitude: Double? = null,
     val longitude: Double? = null,
 ) {
-    /** The article's location, or `null` if it has no coordinates. */
+    /** The article's location, or `null` if it has no coordinates on the globe. */
     val location: GeoPoint?
-        get() = if (latitude != null && longitude != null) GeoPoint(latitude, longitude) else null
+        get() = geoPointOrNull(latitude, longitude)
 }

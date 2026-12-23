@@ -15,6 +15,7 @@ import com.paarth.zeitreise.domain.Subdivision
 import com.paarth.zeitreise.domain.countryOfTheDay
 import com.paarth.zeitreise.domain.passportKey
 import com.paarth.zeitreise.domain.searchPlaces
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -177,11 +178,14 @@ internal class GlobeViewModel(
         }
     }
 
-    private fun loadCountries() {
+    /** Loads the countries, when the app starts and again if that failed. */
+    fun loadCountries() {
+        _uiState.value = GlobeUiState.Loading
         viewModelScope.launch {
             recountStamps()
             val homeKey = passport.home()
             _uiState.value = runCatching { countries.loadCountries() }
+                .onFailure { if (it is CancellationException) throw it }
                 .fold(
                     onSuccess = { loaded ->
                         GlobeUiState.Ready(
@@ -190,7 +194,7 @@ internal class GlobeViewModel(
                             home = homeKey?.let { key -> loaded.firstOrNull { it.passportKey == key } },
                         )
                     },
-                    onFailure = { GlobeUiState.Failed(it.message ?: "The country outlines could not be read.") },
+                    onFailure = { GlobeUiState.Failed },
                 )
         }
     }

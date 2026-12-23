@@ -29,7 +29,7 @@ class SettingsPassportTest {
     private val westland = STAMPED[1]
     private val settings = MapSettings()
 
-    private fun TestScope.passport() = SettingsPassport(settings, StandardTestDispatcher(testScheduler))
+    private fun TestScope.passport() = SettingsPassport(ProgressStore(settings, StandardTestDispatcher(testScheduler)))
 
     @Test
     fun startsEmpty() = runTest {

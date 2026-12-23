@@ -26,9 +26,14 @@ fun publicSetting(name: String): String =
 /** Escapes [value] for a Kotlin string literal. */
 fun kotlinString(value: String): String = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")
 
+// Leaves the Gemini key out of an app that other people will download: with -PpublicBuild, and in every
+// Release build of the iOS app, for which Xcode sets CONFIGURATION.
+val isPublicBuild: Boolean = providers.gradleProperty("publicBuild").isPresent ||
+    providers.environmentVariable("CONFIGURATION").orNull == "Release"
+
 val generateApiKeys by tasks.registering {
     // Escaped here, while configuring, because the task action can't call functions of this script.
-    val gemini = kotlinString(localProperty("GEMINI_API_KEY"))
+    val gemini = kotlinString(if (isPublicBuild) "" else localProperty("GEMINI_API_KEY"))
     val supabaseUrl = kotlinString(publicSetting("SUPABASE_URL").trimEnd('/'))
     val supabaseKey = kotlinString(publicSetting("SUPABASE_ANON_KEY"))
     val outputDir = layout.buildDirectory.dir("generated/apiKeys/commonMain/kotlin")
@@ -132,6 +137,7 @@ kotlin {
             implementation(libs.lifecycle.runtimeCompose)
             implementation(libs.lifecycle.viewmodelCompose)
             implementation(libs.multiplatformSettings.noArg)
+            implementation(libs.navigationevent.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -140,7 +146,6 @@ kotlin {
             implementation(libs.multiplatformSettings.test)
         }
         androidMain.dependencies {
-            implementation(libs.compose.uiTooling)
             implementation(libs.ktor.client.okhttp)
         }
         iosMain.dependencies {

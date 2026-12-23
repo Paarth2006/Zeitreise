@@ -36,5 +36,10 @@ internal fun ExploreState.about(area: Territory?): ExploreState = when (this) {
  *
  * @property landmark the place shown.
  * @property facts facts from its article, or `null` while loading.
+ * @property unreachable whether the article couldn't be loaded, so the card can only offer to try again.
  */
-internal data class LandmarkCard(val landmark: Landmark, val facts: List<String>? = null)
+internal data class LandmarkCard(
+    val landmark: Landmark,
+    val facts: List<String>? = null,
+    val unreachable: Boolean = false,
+)

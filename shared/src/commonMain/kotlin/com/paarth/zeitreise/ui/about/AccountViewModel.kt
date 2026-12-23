@@ -19,11 +19,12 @@ internal sealed interface AccountUiState {
     /** This build has no sync, so the section is left out. */
     data object Hidden : AccountUiState
 
-    /** Signing in or creating an account. */
+    /** Signing in or creating an account, or being told that the account was [justDeleted]. */
     data class SignedOut(
         val showProblems: Boolean = false,
         val busy: Boolean = false,
         val failure: AccountFailure? = null,
+        val justDeleted: Boolean = false,
     ) : AccountUiState
 
     /** Signed in as [email]. */
@@ -35,16 +36,22 @@ internal sealed interface AccountUiState {
     ) : AccountUiState
 }
 
+/** How far the user is with deleting their account. */
+private enum class Deletion { None, Confirming, Done }
+
 /** Signs the user in and out, and syncs on request. */
 internal class AccountViewModel(private val account: Account) : ViewModel() {
 
     private val showProblems = MutableStateFlow(false)
     private val busy = MutableStateFlow(false)
     private val failure = MutableStateFlow<AccountFailure?>(null)
-    private val confirmingDelete = MutableStateFlow(false)
+    private val deletion = MutableStateFlow(Deletion.None)
 
     /** Starts the next sign-in without problems pointed out. */
-    private val resetForm: () -> Unit = { showProblems.value = false }
+    private val resetForm: () -> Unit = {
+        showProblems.value = false
+        deletion.value = Deletion.None
+    }
 
     /** What the account section shows. */
     val state: StateFlow<AccountUiState> = combine(
@@ -52,12 +59,22 @@ internal class AccountViewModel(private val account: Account) : ViewModel() {
         showProblems,
         busy,
         failure,
-        confirmingDelete,
-    ) { signedIn, problems, working, failed, confirming ->
+        deletion,
+    ) { signedIn, problems, working, failed, deleting ->
         when (signedIn) {
             AccountState.Unavailable -> AccountUiState.Hidden
-            AccountState.SignedOut -> AccountUiState.SignedOut(problems, working, failed)
-            is AccountState.SignedIn -> AccountUiState.SignedIn(signedIn.email, working, failed, confirming)
+            AccountState.SignedOut -> AccountUiState.SignedOut(
+                showProblems = problems,
+                busy = working,
+                failure = failed,
+                justDeleted = deleting == Deletion.Done,
+            )
+            is AccountState.SignedIn -> AccountUiState.SignedIn(
+                email = signedIn.email,
+                busy = working,
+                failure = failed,
+                confirmingDelete = deleting == Deletion.Confirming,
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AccountUiState.Hidden)
 
@@ -76,17 +93,17 @@ internal class AccountViewModel(private val account: Account) : ViewModel() {
 
     /** Asks the user to confirm deleting the account, or stops asking if [asking] is false. */
     fun confirmDelete(asking: Boolean) {
-        confirmingDelete.value = asking
+        deletion.value = if (asking) Deletion.Confirming else Deletion.None
     }
 
     /** Deletes the account and the progress saved in it. */
-    fun deleteAccount() = perform(account::deleteAccount, onDone = { confirmingDelete.value = false })
+    fun deleteAccount() = perform(account::deleteAccount, onDone = { deletion.value = Deletion.Done })
 
-    /** Signs out. */
-    fun signOut() = perform({
-        account.signOut()
-        AccountResult.Done
-    })
+    /** Signs out, also while a sync is still running. */
+    fun signOut() {
+        failure.value = null
+        viewModelScope.launch { account.signOut() }
+    }
 
     /** Whether [email] and [password] look right. */
     private fun looksRight(email: String, password: String): Boolean {

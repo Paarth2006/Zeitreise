@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Settings key for the Gemini key the user typed in. */
-private const val KEY_USER_GEMINI_KEY = "gemini.userKey"
+internal const val USER_GEMINI_KEY: String = "gemini.userKey"
 
 /** How many characters of a key are shown, so the user can tell which key is in use. */
 private const val SHOWN_KEY_CHARACTERS = 4
@@ -28,7 +28,7 @@ internal sealed interface GeminiKeySource {
  * even on the website.
  */
 internal class GeminiKeyStore(private val settings: Settings, private val builtInKey: String) {
-    private val typed = MutableStateFlow(settings.getString(KEY_USER_GEMINI_KEY, ""))
+    private val typed = MutableStateFlow(settings.getString(USER_GEMINI_KEY, ""))
 
     /** The key the guide should use now: the typed one first, then the built-in one. */
     val key: String get() = typed.value.ifBlank { builtInKey }
@@ -39,13 +39,13 @@ internal class GeminiKeyStore(private val settings: Settings, private val builtI
     /** Uses [key] from now on. */
     fun save(key: String) {
         val trimmed = key.trim()
-        settings.putString(KEY_USER_GEMINI_KEY, trimmed)
+        settings.putString(USER_GEMINI_KEY, trimmed)
         typed.value = trimmed
     }
 
     /** Forgets the typed key, going back to the built-in one if there is one. */
     fun remove() {
-        settings.remove(KEY_USER_GEMINI_KEY)
+        settings.remove(USER_GEMINI_KEY)
         typed.value = ""
     }
 
