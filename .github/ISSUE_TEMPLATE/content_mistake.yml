@@ -1,0 +1,33 @@
+name: Wrong fact, place or border
+description: A story, date, flag, landmark or border is wrong
+labels: [bug]
+body:
+  - type: input
+    id: subject
+    attributes:
+      label: Which country, state, landmark or realm?
+      description: For Time Travel, add the year.
+      placeholder: Ming Empire, 1492
+    validations:
+      required: true
+  - type: textarea
+    id: mistake
+    attributes:
+      label: What is wrong?
+      description: Copy the text or add a screenshot, and say what it should be.
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: What does the small print under the facts say?
+      options:
+        - Written by the AI guide from Wikipedia
+        - From the Zeitreise guidebook
+        - From Wikipedia
+        - It isn't a story
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A link that shows the right information.
