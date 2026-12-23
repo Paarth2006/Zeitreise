@@ -44,10 +44,9 @@ class CloudSyncTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         return CloudSync(
             api = server.api(dispatcher).takeIf { available },
-            settings = device,
+            session = SavedSession(device, dispatcher),
             progress = ProgressStore(device, dispatcher),
             scope = backgroundScope,
-            dispatcher = dispatcher,
         )
     }
 
@@ -206,7 +205,7 @@ class CloudSyncTest {
         sync.signedIn()
         server.refreshStatus = HttpStatusCode.Unauthorized
 
-        assertEquals(AccountResult.Failed(AccountFailure.Rejected), sync.sync())
+        assertEquals(AccountResult.Failed(AccountFailure.SessionEnded), sync.sync())
         assertEquals(AccountState.SignedOut, sync.state.value)
     }
 
@@ -383,5 +382,78 @@ class CloudSyncTest {
         sync.createAccount(GRACE, GRACE_PASSWORD)
 
         assertEquals(listOf(INDIA), server.progressOf(GRACE)?.stamps)
+    }
+
+    @Test
+    fun staysSignedInWhenTheServerMerelyCannotAnswer() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        server.refreshStatus = HttpStatusCode.NotFound
+
+        assertEquals(AccountResult.Failed(AccountFailure.Rejected), sync.sync())
+        assertEquals(AccountState.SignedIn(ADA), sync.state.value)
+    }
+
+    @Test
+    fun signsOutAtOnceWhileASyncHangs() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        server.refreshMillis = SLOW_REFRESH_MILLIS
+        backgroundScope.launch { sync.sync() }
+        runCurrent()
+
+        sync.signOut()
+
+        assertEquals(0, testScheduler.currentTime)
+        assertEquals(AccountState.SignedOut, sync.state.value)
+        settle()
+        assertNull(device.getStringOrNull(REFRESH_TOKEN_KEY))
+        assertEquals(AccountState.SignedOut, sync.state.value)
+    }
+
+    @Test
+    fun leavesNoSessionBehindAfterSigningOutOffline() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        server.unreachable = true
+
+        sync.signOut()
+        settle()
+
+        assertNull(device.getStringOrNull(REFRESH_TOKEN_KEY))
+        assertNull(device.getStringOrNull(EMAIL_KEY))
+    }
+
+    @Test
+    fun endsOnlyThisDevicesSessionWhenSigningOut() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+
+        sync.signOut()
+        settle()
+
+        val logout = server.requests.single { it.url.encodedPath == "/auth/v1/logout" }
+        assertEquals("local", logout.url.parameters["scope"])
+    }
+
+    @Test
+    fun leavesNoSessionBehindAfterDeletingTheAccount() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+
+        sync.deleteAccount()
+
+        assertNull(device.getStringOrNull(REFRESH_TOKEN_KEY))
+        assertNull(device.getStringOrNull(EMAIL_KEY))
+    }
+
+    @Test
+    fun neverClaimsToHaveDeletedAnAccountWhoseSessionEnded() = runTest {
+        val sync = cloudSync()
+        sync.signedIn()
+        server.refreshStatus = HttpStatusCode.Unauthorized
+
+        assertEquals(AccountResult.Failed(AccountFailure.SessionEnded), sync.deleteAccount())
+        assertTrue(ADA in server.accounts)
     }
 }

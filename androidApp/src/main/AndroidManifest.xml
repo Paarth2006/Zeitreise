@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- For Wikipedia, the historical maps and the optional sync. The app needs no other permission. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <!-- The app's settings hold the sign-in token and the user's Gemini key, which must stay on this
          device. Signing in brings the user's progress to a new one. -->
     <application

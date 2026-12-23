@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +56,7 @@ import com.paarth.zeitreise.ui.glass.GLASS_TOUCH_TARGET
 import com.paarth.zeitreise.ui.glass.GlassButton
 import com.paarth.zeitreise.ui.glass.GlassPanel
 import com.paarth.zeitreise.ui.glass.SheetHeader
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import zeitreise.shared.generated.resources.Res
 import zeitreise.shared.generated.resources.about_body
@@ -65,9 +67,15 @@ import zeitreise.shared.generated.resources.about_credit_history
 import zeitreise.shared.generated.resources.about_credit_natural_earth
 import zeitreise.shared.generated.resources.about_credit_wikipedia
 import zeitreise.shared.generated.resources.about_credits_heading
+import zeitreise.shared.generated.resources.about_privacy
+import zeitreise.shared.generated.resources.about_terms
 import zeitreise.shared.generated.resources.about_title
 import zeitreise.shared.generated.resources.tour_replay
 import zeitreise.shared.generated.resources.welcome_tagline
+
+/** Where the privacy policy and the terms are published. */
+private const val PRIVACY_URL = "https://paarth2006.github.io/Zeitreise/privacy.html"
+private const val TERMS_URL = "https://paarth2006.github.io/Zeitreise/terms.html"
 
 /** Maximum width of the About card. */
 private val CARD_MAX_WIDTH = 420.dp
@@ -200,6 +208,7 @@ private fun AboutContent(
                 Text(text = stringResource(Res.string.tour_replay), style = MaterialTheme.typography.titleMedium)
             }
             Credits()
+            LegalLinks()
         }
     }
 }
@@ -249,6 +258,30 @@ private fun Credits() {
                 CREDITS.forEach { CreditRow(stringResource(it)) }
             }
         }
+    }
+}
+
+/** The privacy policy and the terms, which the app stores ask for inside the app. */
+@Composable
+private fun LegalLinks() {
+    val uriHandler = LocalUriHandler.current
+    Row(horizontalArrangement = Arrangement.spacedBy(CARD_PADDING)) {
+        LegalLink(Res.string.about_privacy) { uriHandler.openUri(PRIVACY_URL) }
+        LegalLink(Res.string.about_terms) { uriHandler.openUri(TERMS_URL) }
+    }
+}
+
+@Composable
+private fun LegalLink(label: StringResource, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier.heightIn(min = GLASS_TOUCH_TARGET).clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

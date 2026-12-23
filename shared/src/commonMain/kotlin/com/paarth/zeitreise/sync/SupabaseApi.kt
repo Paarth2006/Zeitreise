@@ -2,6 +2,7 @@ package com.paarth.zeitreise.sync
 
 import com.paarth.zeitreise.data.reaching
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -20,6 +21,9 @@ import kotlinx.serialization.json.Json
 
 /** The table that holds one row of progress per user. */
 private const val PROGRESS_TABLE = "rest/v1/progress"
+
+/** How long one request may take. Each moves a few kilobytes, so a slower answer won't come at all. */
+private const val REQUEST_TIMEOUT_MILLIS = 15_000L
 
 /** A signed-in user's session. */
 internal data class AuthSession(
@@ -57,9 +61,9 @@ internal class SupabaseApi(
         return json.session(post("auth/v1/token?grant_type=refresh_token", body))
     }
 
-    /** Ends [session] on the server, so its refresh token stops working. */
+    /** Ends [session] on the server, so its refresh token stops working. Other devices stay signed in. */
     suspend fun signOut(session: AuthSession) {
-        post("auth/v1/logout", body = null) { bearerAuth(session.accessToken) }
+        post("auth/v1/logout?scope=local", body = null) { bearerAuth(session.accessToken) }
     }
 
     /** Deletes the signed-in user's account and their saved progress, for good. */
@@ -71,6 +75,7 @@ internal class SupabaseApi(
     suspend fun loadProgress(session: AuthSession): SyncedProgress? {
         val response = send {
             client.get("$url/$PROGRESS_TABLE?select=data") {
+                timeout { requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS }
                 header(API_KEY_HEADER, key)
                 bearerAuth(session.accessToken)
             }
@@ -97,6 +102,7 @@ internal class SupabaseApi(
         configure: HttpRequestBuilder.() -> Unit = {},
     ): HttpResponse = send {
         client.post("$url/$path") {
+            timeout { requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS }
             header(API_KEY_HEADER, key)
             if (body != null) {
                 contentType(ContentType.Application.Json)

@@ -57,12 +57,15 @@ import zeitreise.shared.generated.resources.account_delete
 import zeitreise.shared.generated.resources.account_delete_confirm
 import zeitreise.shared.generated.resources.account_delete_keep
 import zeitreise.shared.generated.resources.account_delete_yes
+import zeitreise.shared.generated.resources.account_deleted
+import zeitreise.shared.generated.resources.account_deleting
 import zeitreise.shared.generated.resources.account_email_hint
 import zeitreise.shared.generated.resources.account_email_problem
 import zeitreise.shared.generated.resources.account_failure_bad_email
 import zeitreise.shared.generated.resources.account_failure_exists
 import zeitreise.shared.generated.resources.account_failure_offline
 import zeitreise.shared.generated.resources.account_failure_rejected
+import zeitreise.shared.generated.resources.account_failure_session_ended
 import zeitreise.shared.generated.resources.account_failure_too_many
 import zeitreise.shared.generated.resources.account_failure_weak_password
 import zeitreise.shared.generated.resources.account_failure_wrong_password
@@ -164,6 +167,7 @@ private fun SignInForm(state: AccountUiState.SignedOut, actions: AccountActions)
     )
     if (state.showProblems && !isValidPassword(password)) ProblemText(Res.string.account_password_problem)
     state.failure?.let { FailureText(it) }
+    if (state.justDeleted) SecondaryText(stringResource(Res.string.account_deleted))
     // Stacked, so both labels fit on narrow phones. Signing in is the everyday action, so it comes first.
     WideButton(label = Res.string.account_sign_in, busy = state.busy, onClick = signIn)
     GlassButton(onClick = { actions.createAccount(email.trim(), password) }, modifier = Modifier.fillMaxWidth()) {
@@ -202,7 +206,11 @@ private fun SignedInPanel(state: AccountUiState.SignedIn, actions: AccountAction
         )
     }
     if (state.confirmingDelete) {
-        DeleteConfirmation(onKeep = { actions.confirmDelete(false) }, onDelete = actions.deleteAccount)
+        DeleteConfirmation(
+            busy = state.busy,
+            onKeep = { actions.confirmDelete(false) },
+            onDelete = actions.deleteAccount,
+        )
     } else {
         Text(
             text = stringResource(Res.string.account_delete),
@@ -218,7 +226,7 @@ private fun SignedInPanel(state: AccountUiState.SignedIn, actions: AccountAction
 
 /** Asks whether to really delete the account, since it can't be undone. */
 @Composable
-private fun DeleteConfirmation(onKeep: () -> Unit, onDelete: () -> Unit) {
+private fun DeleteConfirmation(busy: Boolean, onKeep: () -> Unit, onDelete: () -> Unit) {
     ProblemText(Res.string.account_delete_confirm)
     Row(horizontalArrangement = Arrangement.spacedBy(SECTION_SPACING)) {
         GlassButton(onClick = onKeep, modifier = Modifier.weight(1f)) {
@@ -226,7 +234,7 @@ private fun DeleteConfirmation(onKeep: () -> Unit, onDelete: () -> Unit) {
         }
         GlassButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(Res.string.account_delete_yes),
+                text = stringResource(if (busy) Res.string.account_deleting else Res.string.account_delete_yes),
                 style = MaterialTheme.typography.titleSmall,
                 color = FAILURE_COLOR,
             )
@@ -318,6 +326,7 @@ private fun FailureText(failure: AccountFailure) {
         AccountFailure.AccountExists -> Res.string.account_failure_exists
         AccountFailure.WeakPassword -> Res.string.account_failure_weak_password
         AccountFailure.TooManyTries -> Res.string.account_failure_too_many
+        AccountFailure.SessionEnded -> Res.string.account_failure_session_ended
         AccountFailure.Rejected -> Res.string.account_failure_rejected
     }
     ProblemText(message)

@@ -64,6 +64,7 @@ import com.paarth.zeitreise.ui.explore.LandmarkCard
 import com.paarth.zeitreise.ui.explore.PlaceSheet
 import com.paarth.zeitreise.ui.explore.about
 import com.paarth.zeitreise.ui.explore.landmarksIn
+import com.paarth.zeitreise.ui.glass.GlassButton
 import com.paarth.zeitreise.ui.glass.LocalGlassBackdrop
 import com.paarth.zeitreise.ui.glass.SHEET_BODY_END_PADDING
 import com.paarth.zeitreise.ui.onboarding.CoachHint
@@ -93,10 +94,12 @@ import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import zeitreise.shared.generated.resources.Res
+import zeitreise.shared.generated.resources.globe_failed
 import zeitreise.shared.generated.resources.globe_invitation
 import zeitreise.shared.generated.resources.home_cancel
 import zeitreise.shared.generated.resources.home_change_body
 import zeitreise.shared.generated.resources.loading_world
+import zeitreise.shared.generated.resources.story_retry
 
 /** Padding around the failure message. */
 private val MESSAGE_PADDING = 32.dp
@@ -150,7 +153,7 @@ internal fun GlobeScreen(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize()) {
         when (val current = state) {
             is GlobeUiState.Loading -> LoadingWorld()
-            is GlobeUiState.Failed -> FailureMessage(current.message)
+            is GlobeUiState.Failed -> FailureMessage(onRetry = models.globe::loadCountries)
             is GlobeUiState.Ready -> ReadyScreen(current, models)
         }
     }
@@ -196,10 +199,20 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
         modifier = Modifier.hazeSource(backdrop),
     )
     val cards = rememberOpenCards()
+    val passportOpen = models.passport.book.collectAsStateWithLifecycle().value != null
+    val stepBack = stepBack(current, travel, quizState, actions, travelActions, quizActions)
+    BackCloses(
+        when {
+            cards.isOpen || passportOpen -> ({ cards.closeTop(models.passport::close) })
+            places.openCard != null -> ({ actions.showPin(null) })
+            step is OnboardingStep.Tour -> ({ actions.onboardingEvent(OnboardingEvent.Skipped) })
+            else -> stepBack
+        },
+    )
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         // The controls are a second Haze layer, so cards opened on top blur the controls too. They
         // step aside while a card covers them, so nothing shows through the card's glass.
-        AnimatedVisibility(visible = !cards.coversControls(models.passport), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(visible = !cards.isOpen && !passportOpen, enter = fadeIn(), exit = fadeOut()) {
             Box(modifier = Modifier.fillMaxSize().hazeSource(backdrop, zIndex = CONTROLS_LAYER)) {
                 Controls(
                     state = current,
@@ -214,32 +227,46 @@ private fun ReadyScreen(current: GlobeUiState.Ready, models: ScreenModels) {
                     modeActions = models.modeActions(quizActions) { cards.showAbout = true },
                     stamps = models.globe.stampCount.collectAsStateWithLifecycle().value,
                 )
-                TimeTravelControls(
-                    state = travel,
-                    story = models.timeTravel.story.collectAsStateWithLifecycle().value,
-                    actions = travelActions,
-                    cardOpen = places.openCard != null,
-                )
+                TravelControls(models, travel, travelActions, cardOpen = places.openCard != null)
                 QuizControls(state = quizState, actions = quizActions)
             }
         }
         // Shown above the controls, so their glass also blurs the country sheet.
-        PlaceSheet(card = places.openCard, onClose = { actions.showPin(null) })
+        PlaceSheet(places.openCard, onClose = { actions.showPin(null) }, onRetry = models.explore::retryHistoric)
         CardSheets(models, current.countries, cards)
     }
 }
+
+/** The year slider and the realm card, with the story of the selected realm. */
+@Composable
+private fun BoxScope.TravelControls(
+    models: ScreenModels,
+    travel: TimeTravelState,
+    actions: TimeTravelActions,
+    cardOpen: Boolean,
+) = TimeTravelControls(
+    state = travel,
+    story = models.timeTravel.story.collectAsStateWithLifecycle().value,
+    actions = actions,
+    cardOpen = cardOpen,
+)
 
 /** Which cards are open over the globe. */
 @Stable
 private class OpenCards(showAbout: MutableState<Boolean>, choosingHome: MutableState<Boolean>) {
     var showAbout by showAbout
     var choosingHome by choosingHome
-}
 
-/** Whether a card over the globe covers the controls: About, the passport or the home picker. */
-@Composable
-private fun OpenCards.coversControls(passport: PassportViewModel): Boolean =
-    showAbout || choosingHome || passport.book.collectAsStateWithLifecycle().value != null
+    /** Whether About or the home picker is open. */
+    val isOpen: Boolean get() = showAbout || choosingHome
+
+    /** Closes the card on top; the home picker opens over the passport, which is closed last. */
+    fun closeTop(closePassport: () -> Unit) = when {
+        choosingHome -> choosingHome = false
+        showAbout -> showAbout = false
+        else -> closePassport()
+    }
+}
 
 @Composable
 private fun rememberOpenCards() =
@@ -315,6 +342,28 @@ private fun TimeTravelViewModel.controlActions(places: ExploreViewModel) = TimeT
     ),
 )
 
+/**
+ * What going back does with no card open: it leads out of the mode or the selection, or is `null`
+ * on the whole globe.
+ */
+private fun stepBack(
+    state: GlobeUiState.Ready,
+    travel: TimeTravelState,
+    quiz: QuizState,
+    actions: GlobeScreenActions,
+    travelActions: TimeTravelActions,
+    quizActions: QuizActions,
+): (() -> Unit)? = when {
+    travel is TimeTravelState.On -> ({ travelActions.stepBack(travel) })
+    quiz != QuizState.Off -> quizActions.stop
+    state.selected != null -> ({ actions.stepBack(state) })
+    else -> null
+}
+
+/** Goes from a realm back to the year's map, and from there back to today. */
+private fun TimeTravelActions.stepBack(from: TimeTravelState.On) =
+    if (from.realmName != null) realm.select(null) else returnToToday()
+
 /** Quiz panel actions. */
 private fun QuizViewModel.controlActions(countries: List<Country>) = QuizActions(
     reveal = ::reveal,
@@ -363,6 +412,10 @@ private data class PlacesOnGlobe(val explore: ExploreState, val pins: List<Pinne
         }
     }
 }
+
+/** Goes from a state back to its country, and from a country back to the whole globe. */
+private fun GlobeScreenActions.stepBack(from: GlobeUiState.Ready) =
+    if (from.selectedSubdivision != null) selectSubdivision(null) else selectCountry(null)
 
 /** All actions of the globe screen in one place. */
 private class GlobeScreenActions(
@@ -495,10 +548,7 @@ private fun BoxScope.Controls(
         country = state.selected,
         subdivision = state.selectedSubdivision,
         newStamp = newStamp != null && newStamp == state.selected,
-        // Closing a state goes back to its country; closing a country clears the selection.
-        onClose = {
-            if (state.selectedSubdivision != null) actions.selectSubdivision(null) else actions.selectCountry(null)
-        },
+        onClose = { actions.stepBack(state) },
         modifier = Modifier.align(Alignment.BottomCenter),
     ) {
         val bodyModifier = Modifier.padding(end = SHEET_BODY_END_PADDING)
@@ -689,14 +739,22 @@ private fun BoxScope.LoadingWorld() {
 }
 
 @Composable
-private fun BoxScope.FailureMessage(message: String) {
-    Text(
-        text = message,
-        style = MaterialTheme.typography.bodyLarge,
-        textAlign = TextAlign.Center,
+private fun BoxScope.FailureMessage(onRetry: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CONTROL_MARGIN),
         modifier = Modifier
             .align(Alignment.Center)
             .safeDrawingPadding()
             .padding(MESSAGE_PADDING),
-    )
+    ) {
+        Text(
+            text = stringResource(Res.string.globe_failed),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        GlassButton(onClick = onRetry) {
+            Text(stringResource(Res.string.story_retry), style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }

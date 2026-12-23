@@ -178,7 +178,9 @@ internal class GlobeViewModel(
         }
     }
 
-    private fun loadCountries() {
+    /** Loads the countries, when the app starts and again if that failed. */
+    fun loadCountries() {
+        _uiState.value = GlobeUiState.Loading
         viewModelScope.launch {
             recountStamps()
             val homeKey = passport.home()
@@ -192,7 +194,7 @@ internal class GlobeViewModel(
                             home = homeKey?.let { key -> loaded.firstOrNull { it.passportKey == key } },
                         )
                     },
-                    onFailure = { GlobeUiState.Failed(it.message ?: "The country outlines could not be read.") },
+                    onFailure = { GlobeUiState.Failed },
                 )
         }
     }
