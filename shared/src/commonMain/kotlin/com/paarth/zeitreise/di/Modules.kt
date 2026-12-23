@@ -22,6 +22,7 @@ import com.paarth.zeitreise.data.KtorWikipediaRepository
 import com.paarth.zeitreise.data.LandmarkHistory
 import com.paarth.zeitreise.data.OnboardingStore
 import com.paarth.zeitreise.data.Passport
+import com.paarth.zeitreise.data.ProgressStore
 import com.paarth.zeitreise.data.QuizStore
 import com.paarth.zeitreise.data.ResponseCache
 import com.paarth.zeitreise.data.SettingsFactCursor
@@ -79,12 +80,15 @@ internal val sharedModule: Module = module {
     single { HttpClient() }
     single<ResponseCache> { SettingsResponseCache(settings = get()) }
     single<FactCursor> { SettingsFactCursor(settings = get()) }
+    // One for the whole app: the stores and the sync take turns through its lock.
+    single { ProgressStore(settings = get(), dispatcher = get()) }
     single<CountryRepository> { BundledCountryRepository(dispatcher = get()) }
     single<SubdivisionRepository> { BundledSubdivisionRepository(dispatcher = get()) }
     single {
         CloudSync(
             api = supabaseApi(client = get()),
             settings = get(),
+            progress = get(),
             // Lives as long as the app, so a sync started by a change finishes after the screen that made it.
             scope = CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>()),
             dispatcher = get(),
@@ -94,17 +98,17 @@ internal val sharedModule: Module = module {
     // Each store tells the sync about its changes, so they reach the user's other devices.
     single<OnboardingStore> {
         SyncingOnboardingStore(
-            SettingsOnboardingStore(settings = get(), dispatcher = get()),
+            SettingsOnboardingStore(progress = get()),
             trigger = get<CloudSync>(),
         )
     }
     single<QuizStore> {
-        SyncingQuizStore(SettingsQuizStore(settings = get(), dispatcher = get()), trigger = get<CloudSync>())
+        SyncingQuizStore(SettingsQuizStore(progress = get()), trigger = get<CloudSync>())
     }
     single<DayClock> { SystemDayClock }
     single<Passport> {
         SyncingPassport(
-            SettingsPassport(settings = get(), dispatcher = get()),
+            SettingsPassport(progress = get()),
             trigger = get<CloudSync>(),
             pulled = get<CloudSync>().pulled,
         )

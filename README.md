@@ -60,7 +60,7 @@
 | **An AI that can't make things up** | Gemini (through JetBrains' Koog) may only suggest names; Wikipedia confirms every place and supplies every fact |
 | **Fast** | AI answers in about two seconds, and a still globe draws nothing, so it costs no battery |
 | **Works for everyone** | Runs with no API key and no account, and today's countries and states work offline; sign in only to sync your passport |
-| **Tested** | 366 tests in `commonTest`, run on the JVM, the iOS simulator and in a headless browser on every push |
+| **Tested** | 384 tests in `commonTest`, run on the JVM, the iOS simulator and in a headless browser on every push |
 
 ## A Two-Minute Tour
 
@@ -125,7 +125,7 @@ When I heard about the Kotlin Multiplatform Contest, I wanted to find out how fa
 * **Sync Across Devices (optional)**
   * Create an account with an email and password, then sign in with it on your other devices
   * Your passport, home country, name and best quiz score follow you to Android, iOS and the web
-  * Everything still works offline and without an account; signing in only adds the sync
+  * No account is needed, and the globe and your passport work offline; signing in only adds the sync
   * Delete the account at any time, which removes everything saved in it; this device keeps its progress
 
 * **Works Without a Key**
@@ -220,7 +220,7 @@ Following a realm from year to year was harder than it sounds, because the maps 
 
 Sync is optional and written entirely in common code. Each device keeps its own copy of the user's progress, so the app works offline and without an account. A signed-in user also has one row in a [Supabase](https://supabase.com) table, holding the same progress as JSON. Each change is merged into it two seconds later, so typing a name sends one request, not one per letter. Each launch pulls in what other devices saved.
 
-The two copies are merged by a pure function. Stamps from both are kept and the best score wins. For the home country and the name, the account wins when signing in on a new device, and the device wins when it changed them since the last sync. Accounts use an email and password, and the project doesn't ask new users to confirm their email, so no email is ever sent and anyone can try it. The app keeps only the session token, never the password. The app talks to Supabase's REST APIs with plain Ktor calls, so the same code runs on Android, iOS and in the browser, and the tests use a fake server on Ktor's mock engine. Row-level security lets each user reach only their own row, which is what makes it safe to ship the project's public key in the app.
+The two copies are merged by a pure function. Stamps from both are kept and the best score wins. For the home country and the name, the account wins when signing in on a new device, and the device wins when it changed them since the last sync. Accounts use an email and password, and the project doesn't ask new users to confirm their email, so no email is ever sent and anyone can try it. The app keeps only the session token, never the password. If a second person signs in on the same device, the first one's progress is put aside until they sign in again, so two passports never mix. The app talks to Supabase's REST APIs with plain Ktor calls, so the same code runs on Android, iOS and in the browser, and the tests use a fake server on Ktor's mock engine. Row-level security lets each user reach only their own row, which is what makes it safe to ship the project's public key in the app.
 
 ### UI
 
@@ -234,7 +234,7 @@ Each mode of the globe has its own `ViewModel` exposing `StateFlow`s: the globe 
 
 * `ktlint` (IntelliJ IDEA style) and `detekt`, with no issues allowed
 * Every Kotlin warning is treated as an error, and the shared module uses explicit API mode: only the two entry points, `App()` and `mainViewController()`, are public, and everything else is `internal`
-* 366 tests in `commonTest`, covering the globe maths, GeoJSON parsing, the Wikipedia checks (with Ktor's mock engine), the AI fallbacks, sync merging and the view models; they run on the JVM, the iOS simulator and in a headless browser
+* 384 tests in `commonTest`, covering the globe maths, GeoJSON parsing, the Wikipedia checks (with Ktor's mock engine), the AI fallbacks, sync merging and the view models; they run on the JVM, the iOS simulator and in a headless browser
 * GitHub Actions builds the Android and web apps and runs every check and test on each push
 
 ## How to run
@@ -245,7 +245,7 @@ Each mode of the globe has its own `ViewModel` exposing `StateFlow`s: the globe 
 ```properties
 GEMINI_API_KEY=your-key-here
 ```
-`local.properties` is never committed, and the key is written into a generated file at build time, so no source file ever holds it. On the web the key is compiled into the downloaded app, so use a key restricted to the Gemini API and leave it out of any public deployment.
+`local.properties` is never committed, and the key is written into a generated file at build time, so no source file ever holds it. On the web the key is compiled into the downloaded app, so use a key restricted to the Gemini API and leave it out of any public deployment. An Android release build stops if it would contain the key; add `-PpublicBuild` to build one without it.
 
 **What is bundled, and how to check the AI guide.** Ten countries ship with hand-written stories and places to visit, so they work fully without a key: **India, Germany, Japan, Brazil, Egypt, Italy, Peru, Australia, Canada and Iceland.** Every other country and every state gets its story from its Wikipedia article instead. Each story says where it came from, in small print under the facts:
 

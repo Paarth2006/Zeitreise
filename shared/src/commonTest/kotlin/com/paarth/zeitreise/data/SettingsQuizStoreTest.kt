@@ -10,7 +10,7 @@ class SettingsQuizStoreTest {
 
     @Test
     fun startsWithNoBestScore() = runTest {
-        val store = SettingsQuizStore(MapSettings(), StandardTestDispatcher(testScheduler))
+        val store = SettingsQuizStore(ProgressStore(MapSettings(), StandardTestDispatcher(testScheduler)))
 
         assertEquals(0, store.bestScore())
     }
@@ -18,10 +18,20 @@ class SettingsQuizStoreTest {
     @Test
     fun remembersTheBestScoreAcrossStoresSharingTheSameSettings() = runTest {
         val settings = MapSettings()
-        val dispatcher = StandardTestDispatcher(testScheduler)
+        val progress = ProgressStore(settings, StandardTestDispatcher(testScheduler))
 
-        SettingsQuizStore(settings, dispatcher).saveBestScore(7)
+        SettingsQuizStore(progress).saveBestScore(7)
 
-        assertEquals(7, SettingsQuizStore(settings, dispatcher).bestScore())
+        assertEquals(7, SettingsQuizStore(progress).bestScore())
+    }
+
+    @Test
+    fun neverReplacesABetterScoreThatASyncBrought() = runTest {
+        val store = SettingsQuizStore(ProgressStore(MapSettings(), StandardTestDispatcher(testScheduler)))
+        store.saveBestScore(9)
+
+        store.saveBestScore(7)
+
+        assertEquals(9, store.bestScore())
     }
 }

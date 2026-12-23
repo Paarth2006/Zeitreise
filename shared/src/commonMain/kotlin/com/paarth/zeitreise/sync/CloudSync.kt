@@ -1,8 +1,11 @@
 package com.paarth.zeitreise.sync
 
+import com.paarth.zeitreise.data.ProgressStore
+import com.paarth.zeitreise.data.hasUnsyncedChanges
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,9 +24,6 @@ import kotlinx.io.IOException
 /** Settings keys for the signed-in session. */
 private const val EMAIL_KEY = "account_email"
 private const val REFRESH_TOKEN_KEY = "account_refresh_token"
-
-/** Settings key set while this device has changes the cloud hasn't seen yet. */
-private const val PENDING_KEY = "sync_pending"
 
 /** How long to wait after a change before syncing, so typing a name sends one request, not one per letter. */
 private const val SYNC_DELAY_MILLIS = 2_000L
@@ -110,6 +110,7 @@ internal interface Account {
 internal class CloudSync(
     private val api: SupabaseApi?,
     private val settings: Settings,
+    private val progress: ProgressStore,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
 ) : Account,
@@ -143,9 +144,7 @@ internal class CloudSync(
     }
 
     override fun changed() {
-        if (_state.value !is AccountState.SignedIn) return
-        settings.putBoolean(PENDING_KEY, true)
-        changes.tryEmit(Unit)
+        if (_state.value is AccountState.SignedIn) changes.tryEmit(Unit)
     }
 
     override suspend fun createAccount(email: String, password: String): AccountResult =
@@ -162,7 +161,7 @@ internal class CloudSync(
             val session = signIn(api)
             withContext(dispatcher) { settings.saveSession(session) }
             // On a new sign-in the account's home and name win over the ones this device had.
-            settings.putBoolean(PENDING_KEY, false)
+            progress.use { hasUnsyncedChanges = false }
             _state.value = AccountState.SignedIn(session.email)
             exchange(api, session)
         }
@@ -182,7 +181,10 @@ internal class CloudSync(
                 api.deleteAccount(requireNotNull(api.refreshedSession(settings, dispatcher)) { "Not signed in" })
             }
         // Only forgotten once the server confirmed, so an offline attempt can be tried again.
-        if (result == AccountResult.Done) signedOut()
+        if (result == AccountResult.Done) {
+            progress.use { disownProgress() }
+            signedOut()
+        }
         result
     }
 
@@ -202,21 +204,23 @@ internal class CloudSync(
     /** Forgets the session on this device. */
     private suspend fun signedOut() {
         withContext(dispatcher) { settings.forgetSession() }
+        progress.use { hasUnsyncedChanges = false }
         _state.value = AccountState.SignedOut
     }
 
     /** Merges this device's progress with the cloud's, and saves the result where it changed. */
     private suspend fun exchange(api: SupabaseApi, session: AuthSession) {
+        // Before anything is sent, so progress never reaches an account it doesn't belong to.
+        if (progress.use { handProgressTo(session.userId) }) _pulled.tryEmit(Unit)
         val remote = api.loadProgress(session) ?: SyncedProgress()
-        // Cleared before reading, so a change made from here on starts another sync.
-        val pending = withContext(dispatcher) {
-            settings.getBoolean(PENDING_KEY, defaultValue = false).also { settings.putBoolean(PENDING_KEY, false) }
-        }
-        val (local, merged) = withContext(dispatcher) {
-            val local = settings.readProgress()
+        val (pending, local, merged) = progress.use {
+            val pending = hasUnsyncedChanges
+            val local = readProgress()
             val merged = if (pending) local.mergedWith(remote) else remote.mergedWith(local)
-            if (merged != local) settings.writeProgress(merged)
-            local to merged
+            if (merged != local) writeProgress(merged)
+            // Cleared with the read, so a change made from here on starts another sync.
+            hasUnsyncedChanges = false
+            Triple(pending, local, merged)
         }
         // Told after the write, so screens that read the passport again see the new stamps.
         if (merged != local) _pulled.tryEmit(Unit)
@@ -226,7 +230,7 @@ internal class CloudSync(
             saved = true
         } finally {
             // Otherwise the next sync would let the cloud's older home and name win over the user's change.
-            if (pending && !saved) settings.putBoolean(PENDING_KEY, true)
+            if (pending && !saved) withContext(NonCancellable) { progress.use { hasUnsyncedChanges = true } }
         }
     }
 
@@ -260,9 +264,9 @@ private suspend fun SupabaseApi.refreshedSession(settings: Settings, dispatcher:
     return refresh(token).also { withContext(dispatcher) { settings.saveSession(it) } }
 }
 
-/** Removes the saved session and any changes waiting to be sent. */
+/** Removes the saved session. */
 private fun Settings.forgetSession() {
-    listOf(EMAIL_KEY, REFRESH_TOKEN_KEY, PENDING_KEY).forEach(::remove)
+    listOf(EMAIL_KEY, REFRESH_TOKEN_KEY).forEach(::remove)
 }
 
 /** Whether the server refused the session itself, rather than being too busy to answer. */
