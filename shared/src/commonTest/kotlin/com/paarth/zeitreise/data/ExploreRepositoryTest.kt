@@ -14,6 +14,7 @@ import com.paarth.zeitreise.domain.Subdivision
 import com.paarth.zeitreise.domain.WikiArticle
 import com.paarth.zeitreise.globe.GeoPoint
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -72,7 +73,7 @@ private class SquarelandWikipedia(
     ).associateBy { it.title }
 
     override suspend fun article(wikidataId: String?, fallbackTitle: String): WikiArticle? {
-        check(fallbackTitle !in down) { "Wikipedia is down for $fallbackTitle" }
+        if (fallbackTitle in down) throw IOException("Wikipedia is down for $fallbackTitle")
         return articles[fallbackTitle]
     }
 

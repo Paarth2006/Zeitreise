@@ -2,6 +2,7 @@ package com.paarth.zeitreise.data
 
 import com.paarth.zeitreise.domain.Country
 import com.paarth.zeitreise.geo.GeoJsonParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
@@ -37,6 +38,7 @@ internal class BundledCountryRepository(
             parser.parseCountries(Res.readBytes(COUNTRIES_RESOURCE).decodeToString())
                 .withFacts(Res.readBytes(FACTS_RESOURCE).decodeToString())
         }
+            .onFailure { if (it is CancellationException) throw it }
             .onSuccess { cached = it }
             .getOrElse { cause -> error("Could not read $COUNTRIES_RESOURCE: ${cause.message}") }
     }

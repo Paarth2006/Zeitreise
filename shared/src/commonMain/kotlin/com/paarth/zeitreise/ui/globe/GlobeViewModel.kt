@@ -15,6 +15,7 @@ import com.paarth.zeitreise.domain.Subdivision
 import com.paarth.zeitreise.domain.countryOfTheDay
 import com.paarth.zeitreise.domain.passportKey
 import com.paarth.zeitreise.domain.searchPlaces
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -182,6 +183,7 @@ internal class GlobeViewModel(
             recountStamps()
             val homeKey = passport.home()
             _uiState.value = runCatching { countries.loadCountries() }
+                .onFailure { if (it is CancellationException) throw it }
                 .fold(
                     onSuccess = { loaded ->
                         GlobeUiState.Ready(

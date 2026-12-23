@@ -3,6 +3,7 @@ package com.paarth.zeitreise.data
 import com.paarth.zeitreise.domain.WikiArticle
 import com.paarth.zeitreise.domain.notableSentences
 import com.paarth.zeitreise.globe.GeoPoint
+import com.paarth.zeitreise.globe.geoPointOrNull
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -15,6 +16,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -59,7 +61,8 @@ internal interface WikipediaRepository {
      * item.
      *
      * @return the summary, or `null` if there is no such article.
-     * @throws Exception if Wikipedia can't be reached. A missing article is not an error.
+     * @throws IOException if Wikipedia can't be reached or its answer can't be read. A missing article
+     *  is not an error.
      */
     suspend fun article(wikidataId: String?, fallbackTitle: String): WikiArticle?
 
@@ -73,7 +76,7 @@ internal interface WikipediaRepository {
      * Well-known sights within [radiusKm] of [center], best known first: forts, palaces, museums,
      * parks, lakes and the like.
      *
-     * @throws Exception if Wikipedia can't be reached.
+     * @throws IOException if Wikipedia can't be reached or its answer can't be read.
      */
     suspend fun sightsNear(center: GeoPoint, radiusKm: Int): List<NearbySight>
 }
@@ -88,7 +91,7 @@ internal class KtorWikipediaRepository(
 
     override suspend fun article(wikidataId: String?, fallbackTitle: String): WikiArticle? = withContext(dispatcher) {
         val key = "wiki.${wikidataId ?: fallbackTitle}"
-        cache.get(key)?.let { return@withContext json.decodeFromString(WikiArticle.serializer(), it) }
+        cache.read(key, WikiArticle.serializer(), json)?.let { return@withContext it }
 
         val title = wikidataId?.let { englishTitle(it) } ?: fallbackTitle
         summary(title)?.also { cache.put(key, json.encodeToString(WikiArticle.serializer(), it)) }
@@ -96,14 +99,12 @@ internal class KtorWikipediaRepository(
 
     override suspend fun notableFacts(article: WikiArticle): List<String> = withContext(dispatcher) {
         val key = "facts.${article.title}"
-        cache.get(key)?.let { return@withContext json.decodeFromString(STRING_LIST, it) }
+        cache.read(key, STRING_LIST, json)?.let { return@withContext it }
 
         val text = try {
             fullText(article.title)
-        } catch (_: IllegalStateException) {
-            // The request failed, but the summary is still enough.
-            null
         } catch (_: IOException) {
+            // The request failed, but the summary is still enough.
             null
         }
         text?.let(::notableSentences)?.also { cache.put(key, json.encodeToString(STRING_LIST, it)) }.orEmpty()
@@ -111,7 +112,7 @@ internal class KtorWikipediaRepository(
 
     override suspend fun sightsNear(center: GeoPoint, radiusKm: Int): List<NearbySight> = withContext(dispatcher) {
         val key = "sights.${center.latitude},${center.longitude},$radiusKm"
-        cache.get(key)?.let { return@withContext json.decodeFromString(SIGHT_LIST, it).map(CachedSight::toSight) }
+        cache.read(key, SIGHT_LIST, json)?.let { return@withContext it.mapNotNull(CachedSight::toSight) }
 
         val response = reaching {
             client.get(WIKIPEDIA_API) {
@@ -128,13 +129,13 @@ internal class KtorWikipediaRepository(
                 parameter("origin", "*")
             }
         }.requireSuccess()
-        val pages = json.decodeFromString(WikiSearch.serializer(), response.bodyAsText()).query?.pages.orEmpty()
+        val pages = response.decoded(WikiSearch.serializer()).query?.pages.orEmpty()
         // The pages come in no particular order; the search's own ranking is in `index`.
         val sights = pages.sortedBy { it.index }.mapNotNull { page ->
             page.coordinates?.firstOrNull()?.let { CachedSight(page.title, it.lat, it.lon) }
         }
         cache.put(key, json.encodeToString(SIGHT_LIST, sights))
-        sights.map(CachedSight::toSight)
+        sights.mapNotNull(CachedSight::toSight)
     }
 
     /** The article's full plain text from the action API. */
@@ -153,10 +154,7 @@ internal class KtorWikipediaRepository(
                 parameter("origin", "*")
             }
         }.requireSuccess()
-        return json.decodeFromString(
-            WikiExtracts.serializer(),
-            response.bodyAsText(),
-        ).query?.pages?.firstOrNull()?.extract
+        return response.decoded(WikiExtracts.serializer()).query?.pages?.firstOrNull()?.extract
     }
 
     /** The English Wikipedia title for [wikidataId], if it has one. */
@@ -173,7 +171,7 @@ internal class KtorWikipediaRepository(
                 parameter("origin", "*")
             }
         }.requireSuccess()
-        val entities = json.decodeFromString(WikidataEntities.serializer(), response.bodyAsText())
+        val entities = response.decoded(WikidataEntities.serializer())
         return entities.entities[wikidataId]?.sitelinks?.get(ENGLISH_WIKIPEDIA)?.title
     }
 
@@ -184,7 +182,7 @@ internal class KtorWikipediaRepository(
             }
         }
         if (response.status == HttpStatusCode.NotFound) return null
-        val summary = json.decodeFromString(WikiSummary.serializer(), response.requireSuccess().bodyAsText())
+        val summary = response.requireSuccess().decoded(WikiSummary.serializer())
         return summary.takeIf { it.type != DISAMBIGUATION && it.extract.isNotBlank() }?.let {
             WikiArticle(
                 title = it.title,
@@ -199,7 +197,17 @@ internal class KtorWikipediaRepository(
     }
 
     private fun HttpResponse.requireSuccess(): HttpResponse = also {
-        check(status.isSuccess()) { "Wikipedia answered ${status.value} for ${call.request.url}" }
+        if (!status.isSuccess()) throw IOException("Wikipedia answered ${status.value} for ${call.request.url}")
+    }
+
+    /** Reads the answer, reporting one that isn't the expected JSON like any other failed request. */
+    private suspend fun <T> HttpResponse.decoded(deserializer: DeserializationStrategy<T>): T {
+        val text = bodyAsText()
+        return try {
+            json.decodeFromString(deserializer, text)
+        } catch (unreadable: IllegalArgumentException) {
+            throw IOException("Wikipedia's answer could not be read", unreadable)
+        }
     }
 
     private companion object {
@@ -259,7 +267,7 @@ private data class WikiSearchPage(
 /** A sight as it's cached. */
 @Serializable
 private data class CachedSight(val title: String, val lat: Double, val lon: Double) {
-    fun toSight() = NearbySight(title, GeoPoint(latitude = lat, longitude = lon))
+    fun toSight() = geoPointOrNull(latitude = lat, longitude = lon)?.let { NearbySight(title, it) }
 }
 
 @Serializable

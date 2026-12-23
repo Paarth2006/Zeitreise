@@ -15,6 +15,7 @@ import ai.koog.prompt.executor.clients.google.models.GoogleThinkingConfig
 import ai.koog.prompt.executor.clients.google.models.GoogleThinkingLevel
 import ai.koog.prompt.llm.LLModel
 import com.paarth.zeitreise.data.ResponseCache
+import com.paarth.zeitreise.data.read
 import com.paarth.zeitreise.domain.GuideNotice
 import com.paarth.zeitreise.domain.GuideStory
 import com.paarth.zeitreise.domain.WikiArticle
@@ -109,7 +110,7 @@ internal class GeminiGuide(
         withContext(dispatcher) {
             // Each year gets its own cache entry, since the story is different.
             val key = "story.${place.wikidataId ?: place.name}${place.year?.let { "@$it" }.orEmpty()}"
-            cache.get(key)?.let { return@withContext json.decodeFromString(GuideStory.serializer(), it) }
+            cache.read(key, GuideStory.serializer(), json)?.let { return@withContext it }
 
             val story = parseGuideStory(ask(storyPrompt(place, article, notableFacts)))
                 ?: throw GuideUnavailableException(GuideNotice.Unavailable)
@@ -120,7 +121,7 @@ internal class GeminiGuide(
     override suspend fun suggestPlaces(area: GuidePlace, article: WikiArticle): List<PlaceSuggestion> =
         withContext(dispatcher) {
             val key = "places.${area.wikidataId ?: area.name}"
-            cache.get(key)?.let { return@withContext json.decodeFromString(PlaceSuggestions.serializer(), it).places }
+            cache.read(key, PlaceSuggestions.serializer(), json)?.let { return@withContext it.places }
 
             val places = parsePlaceSuggestions(ask(placesPrompt(area, article)))
                 ?: throw GuideUnavailableException(GuideNotice.Unavailable)

@@ -118,8 +118,6 @@ internal class GuidedExploreRepository(
         val radiusKm = (size * KM_PER_DEGREE).roundToInt().coerceIn(MIN_SEARCH_KM, MAX_SEARCH_KM)
         val sights = try {
             wikipedia.sightsNear(center, radiusKm)
-        } catch (_: IllegalStateException) {
-            emptyList()
         } catch (_: IOException) {
             emptyList()
         }
@@ -148,10 +146,8 @@ internal class GuidedExploreRepository(
     /** The article titled [title], or `null` if it is missing or can't be loaded. */
     private suspend fun lookUp(title: String): WikiArticle? = try {
         wikipedia.article(wikidataId = null, fallbackTitle = title)
-    } catch (_: IllegalStateException) {
-        // If one place fails to load, only that pin is skipped.
-        null
     } catch (_: IOException) {
+        // If one place fails to load, only that pin is skipped.
         null
     }
 

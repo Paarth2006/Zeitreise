@@ -26,6 +26,16 @@ internal data class GeoPoint(val latitude: Double, val longitude: Double) {
     }
 }
 
+/**
+ * The point at [latitude] and [longitude], or `null` if either is missing or out of range, as in
+ * Wikipedia's articles on places on the Moon.
+ */
+internal fun geoPointOrNull(latitude: Double?, longitude: Double?): GeoPoint? {
+    if (latitude == null || longitude == null) return null
+    val onTheGlobe = latitude in -MAX_LATITUDE..MAX_LATITUDE && longitude in -MAX_LONGITUDE..MAX_LONGITUDE
+    return if (onTheGlobe) GeoPoint(latitude, longitude) else null
+}
+
 /** Wraps [degrees] into the `-180..180` longitude range. */
 internal fun normalizeLongitude(degrees: Double): Double {
     val wrapped = degrees.mod(2.0 * MAX_LONGITUDE)

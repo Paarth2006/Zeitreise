@@ -11,9 +11,11 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,6 +46,7 @@ class WikipediaRepositoryTest {
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun TestScope.repository(
+        cache: ResponseCache = SettingsResponseCache(MapSettings()),
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): KtorWikipediaRepository {
         val engine = MockEngine { request ->
@@ -52,7 +55,7 @@ class WikipediaRepositoryTest {
         }
         return KtorWikipediaRepository(
             client = HttpClient(engine),
-            cache = SettingsResponseCache(MapSettings()),
+            cache = cache,
             dispatcher = StandardTestDispatcher(testScheduler),
         )
     }
@@ -123,7 +126,7 @@ class WikipediaRepositoryTest {
     fun failsLoudlyWhenWikipediaIsDown() = runTest {
         val wikipedia = repository { respond("", HttpStatusCode.ServiceUnavailable) }
 
-        assertFailsWith<IllegalStateException> { wikipedia.article(null, "India") }
+        assertFailsWith<IOException> { wikipedia.article(null, "India") }
     }
 
     @Test
@@ -201,6 +204,53 @@ class WikipediaRepositoryTest {
         val article = requireNotNull(wikipedia.article("Q668", fallbackTitle = "India"))
 
         assertEquals(emptyList(), wikipedia.notableFacts(article))
+    }
+
+    @Test
+    fun reportsAnAnswerItCannotReadLikeAFailedRequest() = runTest {
+        val wikipedia = repository { respond("<html>Not Wikipedia</html>") }
+
+        assertFailsWith<IOException> { wikipedia.article(null, "India") }
+        assertFailsWith<IOException> { wikipedia.sightsNear(GeoPoint(latitude = 47.0, longitude = 11.0), 200) }
+    }
+
+    @Test
+    fun goesWithoutNotableSentencesWhenTheAnswerCannotBeRead() = runTest {
+        val article = requireNotNull(repository { answerFor(it, title = "India") }.article(null, "India"))
+
+        assertEquals(emptyList(), repository { respond("<html>Not Wikipedia</html>") }.notableFacts(article))
+    }
+
+    @Test
+    fun loadsAnArticleAgainWhenTheSavedOneCannotBeRead() = runTest {
+        val cache = SettingsResponseCache(MapSettings())
+        cache.put("wiki.India", "{broken")
+        val wikipedia = repository(cache) { answerFor(it, title = "India") }
+
+        assertEquals("India", wikipedia.article(null, "India")?.title)
+        wikipedia.article(null, "India")
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun hasNoLocationForAnArticleOffTheGlobe() = runTest {
+        val crater = """
+            { "type": "standard", "title": "Tycho", "extract": "Tycho is a crater.",
+              "coordinates": { "lat": -43.3, "lon": 348.6 } }
+        """.trimIndent()
+
+        val article = repository { respond(crater, headers = JSON_HEADERS) }.article(null, "Tycho")
+
+        assertNotNull(article)
+        assertNull(article.location)
+    }
+
+    @Test
+    fun stopsWhenTheRequestIsCancelled() = runTest {
+        val article = requireNotNull(repository { answerFor(it, title = "India") }.article(null, "India"))
+        val wikipedia = repository { throw CancellationException("The card was closed") }
+
+        assertFailsWith<CancellationException> { wikipedia.notableFacts(article) }
     }
 }
 
